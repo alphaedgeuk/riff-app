@@ -82,3 +82,5 @@ pubspec.lock
 .idea/
 .vscode/
 *.iml
+
+.claude
