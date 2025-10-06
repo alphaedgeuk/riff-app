@@ -68,18 +68,24 @@ class _AuthGateState extends State<AuthGate> {
             ],
             headerBuilder: (context, constraints, shrinkOffset) {
               return Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(40),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.local_fire_department,
-                      size: 100,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(height: 20),
                     Text(
-                      'Welcome to Firepit Demo',
-                      style: Theme.of(context).textTheme.headlineMedium,
+                      'Riff',
+                      style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                        fontSize: 40,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Start saving smarter',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ],
                 ),
