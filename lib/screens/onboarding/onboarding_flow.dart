@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/app_theme.dart';
 
 class OnboardingFlow extends StatefulWidget {
@@ -35,6 +36,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   String? _selectedSourceOfFunds;
 
   @override
+  void initState() {
+    super.initState();
+    _loadSavedData();
+  }
+
+  @override
   void dispose() {
     _firstNameController.dispose();
     _lastNameController.dispose();
@@ -52,8 +59,71 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     super.dispose();
   }
 
+  Future<void> _loadSavedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _firstNameController.text = prefs.getString('onboarding_firstName') ?? '';
+      _lastNameController.text = prefs.getString('onboarding_lastName') ?? '';
+      _emailController.text = prefs.getString('onboarding_email') ?? '';
+      _phoneController.text = prefs.getString('onboarding_phone') ?? '';
+      _addressLine1Controller.text = prefs.getString('onboarding_addressLine1') ?? '';
+      _cityController.text = prefs.getString('onboarding_city') ?? '';
+      _postcodeController.text = prefs.getString('onboarding_postcode') ?? '';
+      _dobController.text = prefs.getString('onboarding_dob') ?? '';
+      _nationalityController.text = prefs.getString('onboarding_nationality') ?? '';
+      _accountPurposeController.text = prefs.getString('onboarding_accountPurpose') ?? '';
+      _selectedEmploymentStatus = prefs.getString('onboarding_employmentStatus');
+      _selectedIncomeRange = prefs.getString('onboarding_incomeRange');
+      _selectedSourceOfFunds = prefs.getString('onboarding_sourceOfFunds');
+      _currentStep = prefs.getInt('onboarding_currentStep') ?? 0;
+    });
+  }
+
+  Future<void> _saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('onboarding_firstName', _firstNameController.text);
+    await prefs.setString('onboarding_lastName', _lastNameController.text);
+    await prefs.setString('onboarding_email', _emailController.text);
+    await prefs.setString('onboarding_phone', _phoneController.text);
+    await prefs.setString('onboarding_addressLine1', _addressLine1Controller.text);
+    await prefs.setString('onboarding_city', _cityController.text);
+    await prefs.setString('onboarding_postcode', _postcodeController.text);
+    await prefs.setString('onboarding_dob', _dobController.text);
+    await prefs.setString('onboarding_nationality', _nationalityController.text);
+    await prefs.setString('onboarding_accountPurpose', _accountPurposeController.text);
+    if (_selectedEmploymentStatus != null) {
+      await prefs.setString('onboarding_employmentStatus', _selectedEmploymentStatus!);
+    }
+    if (_selectedIncomeRange != null) {
+      await prefs.setString('onboarding_incomeRange', _selectedIncomeRange!);
+    }
+    if (_selectedSourceOfFunds != null) {
+      await prefs.setString('onboarding_sourceOfFunds', _selectedSourceOfFunds!);
+    }
+    await prefs.setInt('onboarding_currentStep', _currentStep);
+  }
+
+  Future<void> _clearSavedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('onboarding_firstName');
+    await prefs.remove('onboarding_lastName');
+    await prefs.remove('onboarding_email');
+    await prefs.remove('onboarding_phone');
+    await prefs.remove('onboarding_addressLine1');
+    await prefs.remove('onboarding_city');
+    await prefs.remove('onboarding_postcode');
+    await prefs.remove('onboarding_dob');
+    await prefs.remove('onboarding_nationality');
+    await prefs.remove('onboarding_accountPurpose');
+    await prefs.remove('onboarding_employmentStatus');
+    await prefs.remove('onboarding_incomeRange');
+    await prefs.remove('onboarding_sourceOfFunds');
+    await prefs.remove('onboarding_currentStep');
+  }
+
   void _nextStep() {
     if (_formKey.currentState?.validate() ?? false) {
+      _saveData();
       if (_currentStep < 5) {
         setState(() {
           _currentStep++;
@@ -66,6 +136,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
   void _previousStep() {
     if (_currentStep > 0) {
+      _saveData();
       setState(() {
         _currentStep--;
       });
@@ -73,6 +144,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   }
 
   void _completeOnboarding() {
+    _saveData();
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -80,9 +152,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         content: const Text('Your application has been submitted. We\'ll review it and get back to you shortly.'),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).pop();
+            onPressed: () async {
+              await _clearSavedData();
+              if (context.mounted) {
+                Navigator.of(context).pop();
+                Navigator.of(context).pop();
+              }
             },
             child: const Text('Done'),
           ),

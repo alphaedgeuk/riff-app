@@ -9,7 +9,8 @@ class AppTheme {
   static const Color backgroundGray = Color(0xFFF2F2F2);
   static const Color textGray = Color(0xFF666666);
 
-  // Green branding colors
+  // Green branding colors (Riff brand green from Figma)
+  static const Color riffGreen = Color(0xFF48D168);
   static const Color primaryGreen = Color(0xFF127848);
   static const Color lightGreen = Color(0xFFA7FFB0);
 

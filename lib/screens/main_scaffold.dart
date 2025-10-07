@@ -3,9 +3,9 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../config/app_theme.dart';
 import 'home/home_page.dart';
-import 'accounts/accounts_page.dart';
-import 'invest/invest_page.dart';
 import 'agents/agents_page.dart';
+import 'pay/pay_page.dart';
+import 'settings/settings_page.dart';
 import 'profile/profile_page.dart';
 
 class MainScaffold extends StatefulWidget {
@@ -17,12 +17,13 @@ class MainScaffold extends StatefulWidget {
 
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
+  bool _showProfilePage = false;
 
   final List<Widget> _pages = [
     const HomePageContent(),
-    const AccountsPage(),
-    const InvestPage(),
     const AgentsPage(),
+    const PayPage(),
+    const SettingsPage(),
   ];
 
   @override
@@ -32,23 +33,45 @@ class _MainScaffoldState extends State<MainScaffold> {
 
     final scaffold = Scaffold(
             appBar: AppBar(
-              title: const Text('Riff'),
+              leading: _showProfilePage
+                ? IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () {
+                      setState(() {
+                        _showProfilePage = false;
+                      });
+                    },
+                  )
+                : null,
+              title: Row(
+                children: [
+                  if (!_showProfilePage) ...[
+                    Image.asset(
+                      'assets/logos/riff_favicon.png',
+                      height: 28,
+                      width: 28,
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Text(_showProfilePage ? 'Profile' : 'Riff'),
+                ],
+              ),
               actions: [
-                IconButton(
-                  icon: const Icon(Icons.person_outline, size: 24),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const CustomProfilePage(),
-                      ),
-                    );
-                  },
-                ),
+                if (!_showProfilePage)
+                  IconButton(
+                    icon: const Icon(Icons.person_outline, size: 24),
+                    onPressed: () {
+                      setState(() {
+                        _showProfilePage = true;
+                      });
+                    },
+                  ),
                 const SizedBox(width: 8),
               ],
             ),
-            body: _pages[_currentIndex],
+            body: _showProfilePage
+              ? const ProfilePageContent()
+              : _pages[_currentIndex],
             bottomNavigationBar: Container(
               decoration: BoxDecoration(
                 border: Border(
@@ -78,19 +101,19 @@ class _MainScaffoldState extends State<MainScaffold> {
                     label: 'Home',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.account_balance_outlined),
-                    activeIcon: Icon(Icons.account_balance),
-                    label: 'Accounts',
+                    icon: Icon(Icons.psychology_outlined),
+                    activeIcon: Icon(Icons.psychology),
+                    label: 'Agent',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.trending_up_outlined),
-                    activeIcon: Icon(Icons.trending_up),
-                    label: 'Invest',
+                    icon: Icon(Icons.payments_outlined),
+                    activeIcon: Icon(Icons.payments),
+                    label: 'Pay',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.smart_toy_outlined),
-                    activeIcon: Icon(Icons.smart_toy),
-                    label: 'Agents',
+                    icon: Icon(Icons.settings_outlined),
+                    activeIcon: Icon(Icons.settings),
+                    label: 'Settings',
                   ),
                 ],
               ),
