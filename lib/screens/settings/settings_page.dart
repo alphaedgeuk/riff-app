@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../config/app_theme.dart';
@@ -11,9 +12,16 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(
+        dragDevices: {
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+        },
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 20),
@@ -112,7 +120,7 @@ class SettingsPage extends StatelessWidget {
 
           _buildSettingItem(
             context,
-            icon: Icons.person_outline,
+            icon: Icons.person,
             title: 'Personal Details',
             subtitle: user?.displayName ?? user?.email ?? 'Manage your profile',
             onTap: () {
@@ -128,7 +136,7 @@ class SettingsPage extends StatelessWidget {
 
           _buildSettingItem(
             context,
-            icon: Icons.lock_outline,
+            icon: Icons.lock,
             title: 'Change Passcode',
             subtitle: 'Update your 6-digit PIN',
             onTap: () {
@@ -139,7 +147,7 @@ class SettingsPage extends StatelessWidget {
 
           _buildSettingItem(
             context,
-            icon: Icons.account_balance_outlined,
+            icon: Icons.account_balance,
             title: 'Bank logins',
             subtitle: 'Manage connected bank accounts',
             onTap: () {
@@ -150,7 +158,7 @@ class SettingsPage extends StatelessWidget {
 
           _buildSettingItem(
             context,
-            icon: Icons.notifications_outlined,
+            icon: Icons.notifications,
             title: 'Notifications',
             subtitle: 'Manage your notification preferences',
             onTap: () {
@@ -161,7 +169,7 @@ class SettingsPage extends StatelessWidget {
 
           _buildSettingItem(
             context,
-            icon: Icons.description_outlined,
+            icon: Icons.description,
             title: 'Documents',
             subtitle: 'View statements and documents',
             onTap: () {
@@ -172,7 +180,7 @@ class SettingsPage extends StatelessWidget {
 
           _buildSettingItem(
             context,
-            icon: Icons.help_outline,
+            icon: Icons.help,
             title: 'Help',
             subtitle: 'Get help and support',
             onTap: () {
@@ -214,6 +222,7 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }

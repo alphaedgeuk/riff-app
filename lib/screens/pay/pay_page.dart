@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../config/app_theme.dart';
 
@@ -6,9 +7,16 @@ class PayPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(
+        dragDevices: {
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+        },
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 20),
@@ -42,7 +50,7 @@ class PayPage extends StatelessWidget {
           // Payment Options
           _buildPaymentOption(
             context,
-            icon: Icons.send_outlined,
+            icon: Icons.send,
             title: 'Pay someone',
             subtitle: 'By bank transfer or scan QR code',
             color: AppTheme.accentBlue,
@@ -50,7 +58,7 @@ class PayPage extends StatelessWidget {
           const SizedBox(height: 12),
           _buildPaymentOption(
             context,
-            icon: Icons.call_received_outlined,
+            icon: Icons.call_received,
             title: 'Request money',
             subtitle: 'Ask someone for money you\'re owed',
             color: AppTheme.riffGreen,
@@ -58,12 +66,13 @@ class PayPage extends StatelessWidget {
           const SizedBox(height: 12),
           _buildPaymentOption(
             context,
-            icon: Icons.swap_horiz_outlined,
+            icon: Icons.swap_horiz,
             title: 'Transfer',
             subtitle: 'Move money between your accounts',
             color: AppTheme.primaryBlack,
           ),
         ],
+        ),
       ),
     );
   }

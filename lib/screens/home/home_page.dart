@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../config/app_theme.dart';
@@ -32,47 +33,242 @@ class HomePageContent extends StatelessWidget {
       builder: (context, snapshot) {
         final user = snapshot.data;
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
+        return ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(
+            dragDevices: {
+              PointerDeviceKind.touch,
+              PointerDeviceKind.mouse,
+            },
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               const SizedBox(height: 20),
               // Main heading
-              Text(
-                'Welcome back,',
-                style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  fontSize: 28,
+              RichText(
+                text: TextSpan(
+                  text: 'Welcome back, ',
+                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                    fontSize: 28,
+                    color: AppTheme.primaryBlack,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: _getDisplayName(user),
+                      style: TextStyle(
+                        color: AppTheme.riffGreen,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                _getDisplayName(user),
-                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                  fontSize: 24,
-                  color: AppTheme.accentBlue,
-                ),
-              ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 24),
+
+              // Top News Banner
+              _buildTopNewsBanner(context),
+              const SizedBox(height: 24),
+
+              // Agent Section
+              _buildAgentSection(context),
+              const SizedBox(height: 24),
+
+              // Agent Insight
+              _buildAgentInsight(context),
+              const SizedBox(height: 24),
 
               // Portfolio Overview
               _buildPortfolioOverview(context),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
 
               // Banking Split
               _buildBankingSplit(context),
-              const SizedBox(height: 32),
-
-              // Transactions section
-              _buildTransactionsSection(context),
-              const SizedBox(height: 32),
-
-              // Analytics & Budgeting
-              _buildAnalyticsBudgeting(context),
             ],
+            ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildTopNewsBanner(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.riffGreen.withOpacity(0.1),
+        border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppTheme.riffGreen,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'Top News',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 10,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Nationwide launches new 5% ISA',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.primaryBlack,
+                fontSize: 13,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAgentSection(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.smart_toy,
+                color: AppTheme.primaryBlack,
+                size: 24,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '${_getDisplayName(FirebaseAuth.instance.currentUser)}\'s Agent',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const Spacer(),
+              Icon(
+                Icons.sensors,
+                color: AppTheme.riffGreen,
+                size: 24,
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _buildAgentMetric(
+            context,
+            Icons.rocket_launch,
+            'Earning boost',
+            '+1.52%',
+          ),
+          const SizedBox(height: 12),
+          _buildAgentMetric(
+            context,
+            Icons.swap_horiz,
+            'Smart moves',
+            '2',
+          ),
+          const SizedBox(height: 12),
+          _buildAgentMetric(
+            context,
+            Icons.trending_up,
+            'Growth so far',
+            '£1,200',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAgentMetric(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    return Row(
+      children: [
+        Icon(
+          icon,
+          color: AppTheme.textGray,
+          size: 20,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppTheme.primaryBlack,
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppTheme.riffGreen,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            value,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAgentInsight(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.riffGreen.withOpacity(0.1),
+        border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppTheme.riffGreen,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'Agent Insight',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 10,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              '2 new opportunities to boost savings',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.primaryBlack,
+                fontSize: 13,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -164,7 +360,7 @@ class HomePageContent extends StatelessWidget {
           'Everyday',
           '£0.00',
           'Current Account',
-          Icons.account_balance_wallet_outlined,
+          Icons.account_balance_wallet,
         ),
         const SizedBox(height: 12),
         _buildBankingCategory(
@@ -172,7 +368,7 @@ class HomePageContent extends StatelessWidget {
           'Instant Access Saving',
           '£0.00',
           'Instant Access',
-          Icons.savings_outlined,
+          Icons.savings,
         ),
         const SizedBox(height: 12),
         _buildBankingCategory(
@@ -180,7 +376,7 @@ class HomePageContent extends StatelessWidget {
           'Term Saving',
           '£0.00',
           '>1 day saving',
-          Icons.trending_up_outlined,
+          Icons.trending_up,
         ),
         const SizedBox(height: 12),
         _buildBankingCategory(
@@ -188,7 +384,7 @@ class HomePageContent extends StatelessWidget {
           'Total money',
           '£0.00',
           'Total',
-          Icons.account_balance_outlined,
+          Icons.account_balance,
           isTotal: true,
         ),
       ],
@@ -268,125 +464,4 @@ class HomePageContent extends StatelessWidget {
     );
   }
 
-  Widget _buildTransactionsSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Transactions',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            TextButton(
-              onPressed: () {
-                // TODO: Navigate to all transactions
-              },
-              child: const Text('See all'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        // Empty state
-        Container(
-          padding: const EdgeInsets.all(40),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade200),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Center(
-            child: Column(
-              children: [
-                Icon(
-                  Icons.receipt_long_outlined,
-                  size: 64,
-                  color: Colors.grey.shade300,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'No transactions yet',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppTheme.textGray,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Your recent transactions will appear here',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textGray,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAnalyticsBudgeting(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        // TODO: Navigate to analytics page
-      },
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.accentBlue.withOpacity(0.1),
-              AppTheme.riffGreen.withOpacity(0.1),
-            ],
-          ),
-          border: Border.all(color: Colors.grey.shade200),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.analytics_outlined,
-                color: AppTheme.accentBlue,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Analytics & Budgeting',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Track your spending vs. income',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.textGray,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              color: AppTheme.textGray,
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

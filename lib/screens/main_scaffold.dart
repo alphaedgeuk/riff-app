@@ -19,12 +19,20 @@ class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
   bool _showProfilePage = false;
 
-  final List<Widget> _pages = [
-    const HomePageContent(),
-    const AgentsPage(),
-    const PayPage(),
-    const SettingsPage(),
-  ];
+  Widget _getPage(int index) {
+    switch (index) {
+      case 0:
+        return const HomePageContent();
+      case 1:
+        return const AgentsPage(key: ValueKey('agents_page'));
+      case 2:
+        return const PayPage();
+      case 3:
+        return const SettingsPage();
+      default:
+        return const HomePageContent();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +67,7 @@ class _MainScaffoldState extends State<MainScaffold> {
               actions: [
                 if (!_showProfilePage)
                   IconButton(
-                    icon: const Icon(Icons.person_outline, size: 24),
+                    icon: const Icon(Icons.person, size: 24),
                     onPressed: () {
                       setState(() {
                         _showProfilePage = true;
@@ -71,7 +79,7 @@ class _MainScaffoldState extends State<MainScaffold> {
             ),
             body: _showProfilePage
               ? const ProfilePageContent()
-              : _pages[_currentIndex],
+              : _getPage(_currentIndex),
             bottomNavigationBar: Container(
               decoration: BoxDecoration(
                 border: Border(
@@ -96,22 +104,22 @@ class _MainScaffoldState extends State<MainScaffold> {
                 elevation: 0,
                 items: const [
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.home_outlined),
+                    icon: Icon(Icons.home),
                     activeIcon: Icon(Icons.home),
                     label: 'Home',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.psychology_outlined),
+                    icon: Icon(Icons.psychology),
                     activeIcon: Icon(Icons.psychology),
                     label: 'Agent',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.payments_outlined),
+                    icon: Icon(Icons.payments),
                     activeIcon: Icon(Icons.payments),
                     label: 'Pay',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.settings_outlined),
+                    icon: Icon(Icons.settings),
                     activeIcon: Icon(Icons.settings),
                     label: 'Settings',
                   ),
