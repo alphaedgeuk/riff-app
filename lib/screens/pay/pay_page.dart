@@ -25,28 +25,6 @@ class PayPage extends StatelessWidget {
           _buildAccountSelector(context),
           const SizedBox(height: 24),
 
-          // Friends owe you / you owe balances
-          Row(
-            children: [
-              Expanded(
-                child: _buildBalanceCard(
-                  context,
-                  '£0.00',
-                  'Friends owe you',
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildBalanceCard(
-                  context,
-                  '£0.00',
-                  'Friends you owe',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 32),
-
           // Payment Options
           _buildPaymentOption(
             context,

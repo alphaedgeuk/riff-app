@@ -5,6 +5,7 @@ import '../config/app_theme.dart';
 import 'home/home_page.dart';
 import 'agents/agents_page.dart';
 import 'pay/pay_page.dart';
+import 'banks/banks_page.dart';
 import 'settings/settings_page.dart';
 import 'profile/profile_page.dart';
 
@@ -28,6 +29,8 @@ class _MainScaffoldState extends State<MainScaffold> {
       case 2:
         return const PayPage();
       case 3:
+        return const BanksPage();
+      case 4:
         return const SettingsPage();
       default:
         return const HomePageContent();
@@ -117,6 +120,11 @@ class _MainScaffoldState extends State<MainScaffold> {
                     icon: Icon(Icons.payments),
                     activeIcon: Icon(Icons.payments),
                     label: 'Pay',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.account_balance),
+                    activeIcon: Icon(Icons.account_balance),
+                    label: 'Banks',
                   ),
                   BottomNavigationBarItem(
                     icon: Icon(Icons.settings),

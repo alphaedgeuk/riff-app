@@ -67,7 +67,7 @@ class HomePageContent extends StatelessWidget {
               const SizedBox(height: 24),
 
               // Top News Banner
-              _buildTopNewsBanner(context),
+              const CyclingNewsBanner(),
               const SizedBox(height: 24),
 
               // Agent Section
@@ -89,47 +89,6 @@ class HomePageContent extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildTopNewsBanner(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.riffGreen.withOpacity(0.1),
-        border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppTheme.riffGreen,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              'Top News',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 10,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Nationwide launches new 5% ISA',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.primaryBlack,
-                fontSize: 13,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -378,15 +337,6 @@ class HomePageContent extends StatelessWidget {
           '>1 day saving',
           Icons.trending_up,
         ),
-        const SizedBox(height: 12),
-        _buildBankingCategory(
-          context,
-          'Total money',
-          '£0.00',
-          'Total',
-          Icons.account_balance,
-          isTotal: true,
-        ),
       ],
     );
   }
@@ -464,4 +414,207 @@ class HomePageContent extends StatelessWidget {
     );
   }
 
+}
+
+// Cycling News Banner Widget
+class CyclingNewsBanner extends StatefulWidget {
+  const CyclingNewsBanner({super.key});
+
+  @override
+  State<CyclingNewsBanner> createState() => _CyclingNewsBannerState();
+}
+
+class _CyclingNewsBannerState extends State<CyclingNewsBanner> with SingleTickerProviderStateMixin {
+  int _currentIndex = 0;
+  int _nextIndex = 1;
+  AnimationController? _animationController;
+
+  final List<String> _newsItems = [
+    'Nationwide launches new 5% ISA',
+    'BOE holds rates at 4.5%',
+    'New instant access account at 4.2% AER',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+
+    // Start the cycling timer
+    Future.delayed(const Duration(seconds: 5), _cycleNews);
+  }
+
+  void _cycleNews() {
+    if (!mounted || _animationController == null) return;
+
+    // Prepare next index
+    setState(() {
+      _nextIndex = (_currentIndex + 1) % _newsItems.length;
+    });
+
+    // Slide up
+    _animationController!.forward().then((_) {
+      if (!mounted) return;
+
+      // Update current index and reset animation
+      setState(() {
+        _currentIndex = _nextIndex;
+        _animationController!.reset();
+      });
+
+      // Schedule next cycle
+      Future.delayed(const Duration(seconds: 5), _cycleNews);
+    });
+  }
+
+  @override
+  void dispose() {
+    _animationController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_animationController == null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppTheme.riffGreen.withOpacity(0.1),
+          border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppTheme.riffGreen,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                'Top News',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                _newsItems[_currentIndex],
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.primaryBlack,
+                  fontSize: 13,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final slideUpAnimation = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(0, -1),
+    ).animate(CurvedAnimation(
+      parent: _animationController!,
+      curve: Curves.easeInOut,
+    ));
+
+    final fadeOutAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(
+        parent: _animationController!,
+        curve: Curves.easeInOut,
+      ),
+    );
+
+    final slideInAnimation = Tween<Offset>(
+      begin: const Offset(0, 1),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _animationController!,
+      curve: Curves.easeInOut,
+    ));
+
+    final fadeInAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController!,
+        curve: Curves.easeInOut,
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.riffGreen.withOpacity(0.1),
+        border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppTheme.riffGreen,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'Top News',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 10,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: ClipRect(
+              child: Stack(
+                children: [
+                  // Current text sliding up
+                  SlideTransition(
+                    position: slideUpAnimation,
+                    child: FadeTransition(
+                      opacity: fadeOutAnimation,
+                      child: Text(
+                        _newsItems[_currentIndex],
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.primaryBlack,
+                          fontSize: 13,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  // Next text sliding up from below
+                  SlideTransition(
+                    position: slideInAnimation,
+                    child: FadeTransition(
+                      opacity: fadeInAnimation,
+                      child: Text(
+                        _newsItems[_nextIndex],
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.primaryBlack,
+                          fontSize: 13,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

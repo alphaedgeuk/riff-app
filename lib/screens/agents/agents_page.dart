@@ -12,6 +12,7 @@ class AgentsPage extends StatefulWidget {
 
 class _AgentsPageState extends State<AgentsPage> {
   String _selectedSaverType = 'Avg. Saver';
+  String _selectedTimePeriod = 'Max';
 
   String _getDisplayName(User? user) {
     if (user?.displayName != null && user!.displayName!.isNotEmpty) {
@@ -56,6 +57,14 @@ class _AgentsPageState extends State<AgentsPage> {
 
           // Growth Chart
           _buildGrowthChart(context),
+          const SizedBox(height: 24),
+
+          // Account Distribution Bar Chart
+          _buildAccountDistributionChart(context),
+          const SizedBox(height: 24),
+
+          // Identified Opportunities
+          _buildIdentifiedOpportunities(context),
         ],
         ),
       ),
@@ -205,12 +214,30 @@ class _AgentsPageState extends State<AgentsPage> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Color(0xFF1a2332),
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade200),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: [
+              Icon(
+                Icons.show_chart,
+                color: AppTheme.primaryBlack,
+                size: 24,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Performance',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -221,21 +248,21 @@ class _AgentsPageState extends State<AgentsPage> {
                     children: [
                       Icon(
                         Icons.trending_up,
-                        color: Colors.white.withOpacity(0.7),
+                        color: AppTheme.textGray,
                         size: 16,
                       ),
                       const SizedBox(width: 8),
                       Text(
                         '£10,018.79',
                         style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: Colors.white,
+                          color: AppTheme.primaryBlack,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Icon(
                         Icons.chevron_right,
-                        color: Colors.white.withOpacity(0.5),
+                        color: AppTheme.textGray,
                         size: 20,
                       ),
                     ],
@@ -244,14 +271,14 @@ class _AgentsPageState extends State<AgentsPage> {
                   Text(
                     'Total value today',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.white.withOpacity(0.6),
+                      color: AppTheme.textGray,
                     ),
                   ),
                 ],
               ),
               Icon(
                 Icons.info,
-                color: Colors.white.withOpacity(0.5),
+                color: AppTheme.textGray,
                 size: 20,
               ),
             ],
@@ -266,14 +293,14 @@ class _AgentsPageState extends State<AgentsPage> {
                     Text(
                       '£3,738.04',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
+                        color: AppTheme.primaryBlack,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
                       'Net contributions',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withOpacity(0.6),
+                        color: AppTheme.textGray,
                         fontSize: 11,
                       ),
                     ),
@@ -287,14 +314,14 @@ class _AgentsPageState extends State<AgentsPage> {
                     Text(
                       '+£6,280.75',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
+                        color: AppTheme.primaryBlack,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
                       'Earnings',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withOpacity(0.6),
+                        color: AppTheme.textGray,
                         fontSize: 11,
                       ),
                     ),
@@ -304,38 +331,38 @@ class _AgentsPageState extends State<AgentsPage> {
             ],
           ),
           const SizedBox(height: 24),
-          // Placeholder for chart
+          // Line chart
           Container(
             height: 200,
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.2),
+              color: AppTheme.backgroundGray,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Center(
-              child: Icon(
-                Icons.show_chart,
-                color: Colors.white.withOpacity(0.3),
-                size: 48,
-              ),
+            child: CustomPaint(
+              painter: _PerformanceChartPainter(),
+              child: Container(),
             ),
           ),
           const SizedBox(height: 16),
           // Time period buttons
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildTimePeriodButton(context, '3m'),
-              _buildTimePeriodButton(context, '6m'),
-              _buildTimePeriodButton(context, '1y'),
-              _buildTimePeriodButton(context, 'Max', isSelected: true),
-              _buildTimePeriodButton(context, 'Future'),
-            ],
+          Center(
+            child: Wrap(
+              spacing: 6,
+              alignment: WrapAlignment.center,
+              children: [
+                _buildTimePeriodButton(context, '3m'),
+                _buildTimePeriodButton(context, '6m'),
+                _buildTimePeriodButton(context, '1y'),
+                _buildTimePeriodButton(context, 'Max'),
+                _buildTimePeriodButton(context, 'Future'),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           Text(
             'Past performance is not a reliable guide to future gains. You may get back less than you invest.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Colors.white.withOpacity(0.5),
+              color: AppTheme.textGray,
               fontSize: 10,
             ),
             textAlign: TextAlign.center,
@@ -345,20 +372,30 @@ class _AgentsPageState extends State<AgentsPage> {
     );
   }
 
-  Widget _buildTimePeriodButton(BuildContext context, String label, {bool isSelected = false}) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: isSelected ? Colors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: isSelected ? Color(0xFF1a2332) : Colors.white.withOpacity(0.7),
-          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-          fontSize: 12,
+  Widget _buildTimePeriodButton(BuildContext context, String label) {
+    final isSelected = _selectedTimePeriod == label;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedTimePeriod = label;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppTheme.riffGreen : Colors.transparent,
+          border: Border.all(
+            color: isSelected ? AppTheme.riffGreen : Colors.grey.shade300,
+          ),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: isSelected ? Colors.white : AppTheme.textGray,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            fontSize: 12,
+          ),
         ),
       ),
     );
@@ -667,4 +704,532 @@ class _AgentsPageState extends State<AgentsPage> {
       ),
     );
   }
+
+  Widget _buildAccountDistributionChart(BuildContext context) {
+    // Sample data for the bars (in GBP)
+    // Note: <Xy bars are cumulative (e.g., <5y includes all accounts maturing in less than 5 years)
+    final Map<String, double> accountData = {
+      'Current\nAccount': 2500,
+      'Instant\nAccess': 5000,
+      '<1y': 2000,
+      '<2y': 3500,
+      '<3y': 4500,
+      '<4y': 5500,
+      '<5y': 6000,
+    };
+
+    // Min and max settings for Current Account (sample values)
+    final double minCurrentAccount = 1000;
+    final double maxCurrentAccount = 3000;
+
+    // Find max value for scaling
+    final double maxValue = accountData.values.reduce((a, b) => a > b ? a : b);
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.bar_chart,
+                color: AppTheme.primaryBlack,
+                size: 24,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Account Distribution',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          // Chart area
+          SizedBox(
+            height: 220,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: accountData.entries.map((entry) {
+                final isCurrentAccount = entry.key == 'Current\nAccount';
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: _buildBar(
+                      context,
+                      entry.key,
+                      entry.value,
+                      maxValue,
+                      minLine: isCurrentAccount ? minCurrentAccount : null,
+                      maxLine: isCurrentAccount ? maxCurrentAccount : null,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+
+          // Legend for min/max lines
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildLegendItem(context, 'Min', Colors.red),
+              const SizedBox(width: 16),
+              _buildLegendItem(context, 'Max', AppTheme.riffGreen),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBar(
+    BuildContext context,
+    String label,
+    double value,
+    double maxValue, {
+    double? minLine,
+    double? maxLine,
+  }) {
+    final barHeight = (value / maxValue) * 160; // 160 is max bar height
+    final minLineHeight = minLine != null ? (minLine / maxValue) * 160 : null;
+    final maxLineHeight = maxLine != null ? (maxLine / maxValue) * 160 : null;
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        // Bar with lines
+        SizedBox(
+          height: 160,
+          child: Stack(
+            alignment: Alignment.bottomCenter,
+            children: [
+              // The bar
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  height: barHeight,
+                  decoration: BoxDecoration(
+                    color: AppTheme.riffGreen.withOpacity(0.8),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                  ),
+                ),
+              ),
+
+              // Min line (red)
+              if (minLineHeight != null)
+                Positioned(
+                  bottom: minLineHeight,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    height: 2,
+                    color: Colors.red,
+                  ),
+                ),
+
+              // Max line (green)
+              if (maxLineHeight != null)
+                Positioned(
+                  bottom: maxLineHeight,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    height: 2,
+                    color: AppTheme.riffGreen,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+
+        // Label (fixed height to ensure alignment)
+        SizedBox(
+          height: 28, // Fixed height for 2 lines of text
+          child: Center(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 9,
+                fontWeight: FontWeight.w500,
+                color: AppTheme.primaryBlack,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+
+        // Value
+        Text(
+          '£${value.toStringAsFixed(0)}',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            fontSize: 9,
+            color: AppTheme.textGray,
+            fontWeight: FontWeight.w600,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLegendItem(BuildContext context, String label, Color color) {
+    return Row(
+      children: [
+        Container(
+          width: 20,
+          height: 2,
+          color: color,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            fontSize: 11,
+            color: AppTheme.textGray,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIdentifiedOpportunities(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              Icons.lightbulb_outline,
+              color: AppTheme.primaryBlack,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'Identified Opportunities',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _buildOpportunityCard(
+          context,
+          fromAccount: 'Current Account',
+          fromRate: 0.5,
+          toAccount: 'Instant Access',
+          toRate: 2.8,
+          amount: 1000,
+        ),
+        const SizedBox(height: 12),
+        _buildOpportunityCard(
+          context,
+          fromAccount: 'Savings Account1',
+          fromRate: 3.2,
+          toAccount: 'Savings Account2',
+          toRate: 3.8,
+          amount: 18000,
+        ),
+        const SizedBox(height: 12),
+        _buildOpportunityCard(
+          context,
+          fromAccount: 'Savings Account3',
+          fromRate: 1.8,
+          toAccount: 'Savings Account4',
+          toRate: 3.4,
+          amount: 8000,
+          fromAccountNote: '3.6% → 1.8%',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOpportunityCard(
+    BuildContext context, {
+    required String fromAccount,
+    required double fromRate,
+    required String toAccount,
+    required double toRate,
+    required double amount,
+    String? fromAccountNote,
+  }) {
+    // Calculate annual gain
+    final rateDifference = toRate - fromRate;
+    final annualGain = amount * (rateDifference / 100);
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header with amount
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppTheme.riffGreen.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Agent Suggested',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.riffGreen,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '£${amount.toStringAsFixed(0)}',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.primaryBlack,
+                    ),
+                  ),
+                  Text(
+                    '+£${annualGain.round()}/year',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppTheme.riffGreen,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Movement details
+          Row(
+            children: [
+              // From account
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'From',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.textGray,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      fromAccount,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (fromAccountNote != null) ...[
+                      Text(
+                        fromAccountNote,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.red,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ] else ...[
+                      Text(
+                        '$fromRate%',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textGray,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              // Arrow
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Icon(
+                  Icons.arrow_forward,
+                  color: AppTheme.riffGreen,
+                  size: 24,
+                ),
+              ),
+
+              // To account
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'To',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.textGray,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      toAccount,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '$toRate%',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.textGray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Action buttons
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    // TODO: Dismiss action
+                  },
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  child: Text(
+                    'Dismiss',
+                    style: TextStyle(
+                      color: AppTheme.textGray,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {
+                    // TODO: Accept action
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.riffGreen,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: const Text(
+                    'Accept',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PerformanceChartPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Dummy data points for account balance (unpredictable fluctuations with long-term upward trend)
+    final List<double> balanceData = [
+      8000, 8450, 8420, 8600, 8150, 7950, 8300, 8750, 8720, 8700,
+      8680, 8950, 9200, 9180, 9150, 9140, 9400, 9100, 8850, 9050,
+      9500, 9480, 9850, 9820, 9400, 9650, 10100, 10050, 9700, 9950,
+      10300, 10250, 10600, 10200, 10450, 10500,
+    ];
+
+    // Calculate earnings data (balance + 4% growth)
+    final List<double> earningsData = balanceData.asMap().entries.map((entry) {
+      int index = entry.key;
+      double balance = entry.value;
+      // Apply 4% growth progressively over time
+      double growthFactor = 1 + (0.04 * (index / balanceData.length));
+      return balance * growthFactor;
+    }).toList();
+
+    // Find min and max for scaling
+    final allData = [...balanceData, ...earningsData];
+    final double minValue = allData.reduce((a, b) => a < b ? a : b);
+    final double maxValue = allData.reduce((a, b) => a > b ? a : b);
+    final double range = maxValue - minValue;
+
+    // Add padding
+    final double padding = 20;
+    final double chartWidth = size.width - (padding * 2);
+    final double chartHeight = size.height - (padding * 2);
+
+    // Helper function to convert data point to canvas position
+    Offset dataToPosition(int index, double value, int dataLength) {
+      final x = padding + (index / (dataLength - 1)) * chartWidth;
+      final y = padding + chartHeight - ((value - minValue) / range) * chartHeight;
+      return Offset(x, y);
+    }
+
+    // Draw balance line (blue)
+    final balancePaint = Paint()
+      ..color = AppTheme.accentBlue
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final balancePath = Path();
+    for (int i = 0; i < balanceData.length; i++) {
+      final position = dataToPosition(i, balanceData[i], balanceData.length);
+      if (i == 0) {
+        balancePath.moveTo(position.dx, position.dy);
+      } else {
+        balancePath.lineTo(position.dx, position.dy);
+      }
+    }
+    canvas.drawPath(balancePath, balancePaint);
+
+    // Draw earnings line (green)
+    final earningsPaint = Paint()
+      ..color = AppTheme.riffGreen
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final earningsPath = Path();
+    for (int i = 0; i < earningsData.length; i++) {
+      final position = dataToPosition(i, earningsData[i], earningsData.length);
+      if (i == 0) {
+        earningsPath.moveTo(position.dx, position.dy);
+      } else {
+        earningsPath.lineTo(position.dx, position.dy);
+      }
+    }
+    canvas.drawPath(earningsPath, earningsPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
