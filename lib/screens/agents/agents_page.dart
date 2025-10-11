@@ -13,6 +13,20 @@ class AgentsPage extends StatefulWidget {
 class _AgentsPageState extends State<AgentsPage> {
   String _selectedSaverType = 'Avg. Saver';
   String _selectedTimePeriod = 'Max';
+  late PageController _chartPageController;
+  int _currentChartPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _chartPageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _chartPageController.dispose();
+    super.dispose();
+  }
 
   String _getDisplayName(User? user) {
     if (user?.displayName != null && user!.displayName!.isNotEmpty) {
@@ -708,7 +722,9 @@ class _AgentsPageState extends State<AgentsPage> {
   Widget _buildAccountDistributionChart(BuildContext context) {
     // Sample data for the bars (in GBP)
     // Note: <Xy bars are cumulative (e.g., <5y includes all accounts maturing in less than 5 years)
-    final Map<String, double> accountData = {
+
+    // Total Account Distribution (Graph 1)
+    final Map<String, double> totalAccountData = {
       'Current\nAccount': 2500,
       'Instant\nAccess': 5000,
       '<1y': 2000,
@@ -718,12 +734,53 @@ class _AgentsPageState extends State<AgentsPage> {
       '<5y': 6000,
     };
 
+    // Everyday Account Distribution (Graph 2) - subset of total
+    final Map<String, double> everydayAccountData = {
+      'Current\nAccount': 2500, // Same as total - all current account is everyday
+      'Instant\nAccess': 3000, // ~60% of instant access
+      '<1y': 1200, // ~60% of <1y
+      '<2y': 2000, // ~57% of <2y
+      '<3y': 2500, // ~56% of <3y
+      '<4y': 3000, // ~55% of <4y
+      '<5y': 3300, // ~55% of <5y
+    };
+
+    // ISA Account Distribution (Graph 3) - remaining subset of total
+    // Note: No current account in ISA wrapper, so we exclude it
+    final Map<String, double> isaAccountData = {
+      'Instant\nAccess': 2000, // ~40% of instant access
+      '<1y': 800, // ~40% of <1y
+      '<2y': 1500, // ~43% of <2y
+      '<3y': 2000, // ~44% of <3y
+      '<4y': 2500, // ~45% of <4y
+      '<5y': 2700, // ~45% of <5y
+    };
+
     // Min and max settings for Current Account (sample values)
     final double minCurrentAccount = 1000;
     final double maxCurrentAccount = 3000;
 
-    // Find max value for scaling
-    final double maxValue = accountData.values.reduce((a, b) => a > b ? a : b);
+    // Find max value across all datasets for consistent scaling
+    final allValues = [
+      ...totalAccountData.values,
+      ...everydayAccountData.values,
+      ...isaAccountData.values,
+    ];
+    final double maxValue = allValues.reduce((a, b) => a > b ? a : b);
+
+    // Chart titles for each page
+    final List<String> chartTitles = [
+      'Account Distribution',
+      'Everyday Account Distribution',
+      'ISA Account Distribution',
+    ];
+
+    // Select the appropriate data based on the page
+    final List<Map<String, double>> chartDataList = [
+      totalAccountData,
+      everydayAccountData,
+      isaAccountData,
+    ];
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -743,49 +800,89 @@ class _AgentsPageState extends State<AgentsPage> {
                 size: 24,
               ),
               const SizedBox(width: 12),
-              Text(
-                'Account Distribution',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
+              Expanded(
+                child: Text(
+                  chartTitles[_currentChartPage],
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 24),
 
-          // Chart area
+          // PageView with 3 different charts
           SizedBox(
             height: 220,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: accountData.entries.map((entry) {
-                final isCurrentAccount = entry.key == 'Current\nAccount';
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: _buildBar(
-                      context,
-                      entry.key,
-                      entry.value,
-                      maxValue,
-                      minLine: isCurrentAccount ? minCurrentAccount : null,
-                      maxLine: isCurrentAccount ? maxCurrentAccount : null,
-                    ),
-                  ),
+            child: PageView.builder(
+              controller: _chartPageController,
+              itemCount: 3,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentChartPage = index;
+                });
+              },
+              itemBuilder: (context, pageIndex) {
+                final chartData = chartDataList[pageIndex];
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: chartData.entries.map((entry) {
+                    final isCurrentAccount = entry.key == 'Current\nAccount';
+                    // Only show min/max lines for current account on the first graph
+                    final showMinMaxLines = pageIndex == 0 && isCurrentAccount;
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: _buildBar(
+                          context,
+                          entry.key,
+                          entry.value,
+                          maxValue,
+                          minLine: showMinMaxLines ? minCurrentAccount : null,
+                          maxLine: showMinMaxLines ? maxCurrentAccount : null,
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 );
-              }).toList(),
+              },
             ),
           ),
 
-          // Legend for min/max lines
-          const SizedBox(height: 20),
+          // Page indicators (dots)
+          const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildLegendItem(context, 'Min', Colors.red),
-              const SizedBox(width: 16),
-              _buildLegendItem(context, 'Max', AppTheme.riffGreen),
-            ],
+            children: List.generate(3, (index) {
+              return Container(
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _currentChartPage == index
+                      ? AppTheme.riffGreen
+                      : Colors.grey.shade300,
+                ),
+              );
+            }),
+          ),
+
+          // Legend for min/max lines (fixed height container to prevent jumping)
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 20, // Fixed height to match legend height
+            child: _currentChartPage == 0
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildLegendItem(context, 'Min', Colors.red),
+                      const SizedBox(width: 16),
+                      _buildLegendItem(context, 'Max', AppTheme.riffGreen),
+                    ],
+                  )
+                : const SizedBox.shrink(), // Empty but maintains height
           ),
         ],
       ),
@@ -1181,16 +1278,92 @@ class _PerformanceChartPainter extends CustomPainter {
     final double maxValue = allData.reduce((a, b) => a > b ? a : b);
     final double range = maxValue - minValue;
 
-    // Add padding
-    final double padding = 20;
-    final double chartWidth = size.width - (padding * 2);
-    final double chartHeight = size.height - (padding * 2);
+    // Add padding for axes
+    final double leftPadding = 45; // Space for Y-axis labels
+    final double rightPadding = 10;
+    final double topPadding = 10;
+    final double bottomPadding = 30; // Space for X-axis labels
+
+    final double chartWidth = size.width - leftPadding - rightPadding;
+    final double chartHeight = size.height - topPadding - bottomPadding;
 
     // Helper function to convert data point to canvas position
     Offset dataToPosition(int index, double value, int dataLength) {
-      final x = padding + (index / (dataLength - 1)) * chartWidth;
-      final y = padding + chartHeight - ((value - minValue) / range) * chartHeight;
+      final x = leftPadding + (index / (dataLength - 1)) * chartWidth;
+      final y = topPadding + chartHeight - ((value - minValue) / range) * chartHeight;
       return Offset(x, y);
+    }
+
+    // Draw axes
+    final axisPaint = Paint()
+      ..color = Colors.grey.shade400
+      ..strokeWidth = 1;
+
+    // Y-axis
+    canvas.drawLine(
+      Offset(leftPadding, topPadding),
+      Offset(leftPadding, topPadding + chartHeight),
+      axisPaint,
+    );
+
+    // X-axis
+    canvas.drawLine(
+      Offset(leftPadding, topPadding + chartHeight),
+      Offset(leftPadding + chartWidth, topPadding + chartHeight),
+      axisPaint,
+    );
+
+    // Draw Y-axis labels (in thousands)
+    final textPainter = TextPainter(
+      textDirection: TextDirection.ltr,
+    );
+
+    final int numYLabels = 4;
+    for (int i = 0; i <= numYLabels; i++) {
+      final value = minValue + (range * i / numYLabels);
+      final yPos = topPadding + chartHeight - (chartHeight * i / numYLabels);
+
+      // Format value in thousands with £
+      final labelText = '£${(value / 1000).toStringAsFixed(0)}k';
+
+      textPainter.text = TextSpan(
+        text: labelText,
+        style: TextStyle(
+          color: AppTheme.textGray,
+          fontSize: 9,
+          fontWeight: FontWeight.w500,
+        ),
+      );
+      textPainter.layout();
+
+      textPainter.paint(
+        canvas,
+        Offset(leftPadding - textPainter.width - 5, yPos - textPainter.height / 2),
+      );
+    }
+
+    // Draw X-axis labels (months - showing 3 year span)
+    final months = ['Jan', 'Apr', 'Jul', 'Oct', 'Jan', 'Apr', 'Jul', 'Oct', 'Jan', 'Apr', 'Jul', 'Oct'];
+    final int numXLabels = 6; // Show 6 labels across the chart
+
+    for (int i = 0; i < numXLabels; i++) {
+      final xPos = leftPadding + (chartWidth * i / (numXLabels - 1));
+      final monthIndex = (i * (months.length ~/ numXLabels)) % months.length;
+
+      textPainter.text = TextSpan(
+        text: months[monthIndex],
+        style: TextStyle(
+          color: AppTheme.textGray,
+          fontSize: 9,
+          fontWeight: FontWeight.w500,
+        ),
+      );
+      textPainter.layout();
+
+      textPainter.paint(
+        canvas,
+        Offset(xPos - textPainter.width / 2, topPadding + chartHeight + 5),
+      );
     }
 
     // Draw balance line (blue)

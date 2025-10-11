@@ -27,9 +27,9 @@ class _MainScaffoldState extends State<MainScaffold> {
       case 1:
         return const AgentsPage(key: ValueKey('agents_page'));
       case 2:
-        return const PayPage();
-      case 3:
         return const BanksPage();
+      case 3:
+        return const PayPage();
       case 4:
         return const SettingsPage();
       default:
@@ -117,14 +117,14 @@ class _MainScaffoldState extends State<MainScaffold> {
                     label: 'Agent',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.payments),
-                    activeIcon: Icon(Icons.payments),
-                    label: 'Pay',
-                  ),
-                  BottomNavigationBarItem(
                     icon: Icon(Icons.account_balance),
                     activeIcon: Icon(Icons.account_balance),
                     label: 'Banks',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.payments),
+                    activeIcon: Icon(Icons.payments),
+                    label: 'Pay',
                   ),
                   BottomNavigationBarItem(
                     icon: Icon(Icons.settings),

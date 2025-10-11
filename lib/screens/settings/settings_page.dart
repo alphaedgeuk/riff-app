@@ -5,11 +5,49 @@ import '../../config/app_theme.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../profile/profile_page.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
   @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool _showProfilePage = false;
+
+  @override
   Widget build(BuildContext context) {
+    if (_showProfilePage) {
+      return Column(
+        children: [
+          // Back button header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () {
+                    setState(() {
+                      _showProfilePage = false;
+                    });
+                  },
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Personal Details',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Expanded(child: ProfilePageContent()),
+        ],
+      );
+    }
+
     final user = FirebaseAuth.instance.currentUser;
 
     return ScrollConfiguration(
@@ -124,12 +162,9 @@ class SettingsPage extends StatelessWidget {
             title: 'Personal Details',
             subtitle: user?.displayName ?? user?.email ?? 'Manage your profile',
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CustomProfilePage(),
-                ),
-              );
+              setState(() {
+                _showProfilePage = true;
+              });
             },
           ),
           const SizedBox(height: 12),
