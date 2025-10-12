@@ -41,6 +41,7 @@ dependencies:
   firebase_storage: ^12.3.12
   google_fonts: ^6.2.1
   shared_preferences: ^2.2.2
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:

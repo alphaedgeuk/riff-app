@@ -1,7 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../../config/app_theme.dart';
+import '../../services/address_lookup_service.dart';
+import '../../models/address.dart';
+
+/// Custom formatter for DD/MM/YYYY date format
+class DateInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+
+    // Remove any non-digit characters except slashes
+    String digitsOnly = text.replaceAll(RegExp(r'[^\d]'), '');
+
+    // Limit to 8 digits (DDMMYYYY)
+    if (digitsOnly.length > 8) {
+      digitsOnly = digitsOnly.substring(0, 8);
+    }
+
+    // Build formatted string
+    String formatted = '';
+    for (int i = 0; i < digitsOnly.length; i++) {
+      if (i == 2 || i == 4) {
+        formatted += '/';
+      }
+      formatted += digitsOnly[i];
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
 
 class OnboardingFlow extends StatefulWidget {
   const OnboardingFlow({super.key});
@@ -25,20 +62,124 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   final _dobController = TextEditingController();
   final _nationalityController = TextEditingController();
 
-  // Additional fields
-  final _employmentStatusController = TextEditingController();
-  final _annualIncomeController = TextEditingController();
-  final _sourceOfFundsController = TextEditingController();
-  final _accountPurposeController = TextEditingController();
+  // Nationality selection
+  String? _selectedNationality;
 
-  String? _selectedEmploymentStatus;
-  String? _selectedIncomeRange;
-  String? _selectedSourceOfFunds;
+  // List of nationalities - UK territories at the top, then European nations and USA
+  final List<String> _nationalities = [
+    // UK and territories at the top
+    'British',
+    'British Overseas Territories Citizen',
+    'Jersey',
+    'Guernsey',
+    'Isle of Man',
+    // European nations alphabetically
+    'Albanian',
+    'Andorran',
+    'Armenian',
+    'Austrian',
+    'Azerbaijani',
+    'Belarusian',
+    'Belgian',
+    'Bosnian',
+    'Bulgarian',
+    'Croatian',
+    'Cypriot',
+    'Czech',
+    'Danish',
+    'Dutch',
+    'Estonian',
+    'Finnish',
+    'French',
+    'Georgian',
+    'German',
+    'Greek',
+    'Hungarian',
+    'Icelandic',
+    'Irish',
+    'Italian',
+    'Kazakhstani',
+    'Latvian',
+    'Liechtensteiner',
+    'Lithuanian',
+    'Luxembourger',
+    'Macedonian',
+    'Maltese',
+    'Moldovan',
+    'Monacan',
+    'Montenegrin',
+    'Norwegian',
+    'Polish',
+    'Portuguese',
+    'Romanian',
+    'Russian',
+    'San Marinese',
+    'Serbian',
+    'Slovak',
+    'Slovenian',
+    'Spanish',
+    'Swedish',
+    'Swiss',
+    'Turkish',
+    'Ukrainian',
+    // United States
+    'American',
+  ];
+
+  // Terms and conditions state
+  bool _termsAccepted = false;
+  final ScrollController _termsScrollController = ScrollController();
+  bool _hasScrolledToBottom = false;
+
+  // Notification consent state
+  bool _emailNotificationsConsent = false;
+  bool _pushNotificationsConsent = false;
+
+  // Address lookup state
+  late final AddressLookupService _addressLookupService;
+  List<UKAddress>? _addressResults;
+  UKAddress? _selectedAddress;
+  bool _isLoadingAddresses = false;
+  String? _addressLookupError;
 
   @override
   void initState() {
     super.initState();
-    _loadSavedData();
+    // Initialize address lookup service
+    _addressLookupService = AddressLookupService();
+    // Set nationality to British by default
+    _selectedNationality = 'British';
+    // Set email from authenticated user
+    final user = FirebaseAuth.instance.currentUser;
+    if (user?.email != null) {
+      _emailController.text = user!.email!;
+    }
+
+    // Load saved data after setting defaults
+    _loadSavedData().then((_) {
+      // Ensure nationality is never null or empty
+      if (_selectedNationality == null || _selectedNationality!.isEmpty) {
+        setState(() {
+          _selectedNationality = 'British';
+        });
+      }
+    });
+
+    // Listen to scroll events for terms and conditions
+    _termsScrollController.addListener(_onTermsScroll);
+  }
+
+  void _onTermsScroll() {
+    if (_termsScrollController.hasClients) {
+      final maxScroll = _termsScrollController.position.maxScrollExtent;
+      final currentScroll = _termsScrollController.position.pixels;
+      // Consider scrolled to bottom if within 20 pixels of the end
+      if (maxScroll - currentScroll <= 20 && !_hasScrolledToBottom) {
+        setState(() {
+          _hasScrolledToBottom = true;
+        });
+      }
+    }
   }
 
   @override
@@ -52,10 +193,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     _postcodeController.dispose();
     _dobController.dispose();
     _nationalityController.dispose();
-    _employmentStatusController.dispose();
-    _annualIncomeController.dispose();
-    _sourceOfFundsController.dispose();
-    _accountPurposeController.dispose();
+    _termsScrollController.dispose();
     super.dispose();
   }
 
@@ -64,17 +202,16 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     setState(() {
       _firstNameController.text = prefs.getString('onboarding_firstName') ?? '';
       _lastNameController.text = prefs.getString('onboarding_lastName') ?? '';
-      _emailController.text = prefs.getString('onboarding_email') ?? '';
+      // Don't load saved email - always use the authenticated user's email
       _phoneController.text = prefs.getString('onboarding_phone') ?? '';
       _addressLine1Controller.text = prefs.getString('onboarding_addressLine1') ?? '';
       _cityController.text = prefs.getString('onboarding_city') ?? '';
       _postcodeController.text = prefs.getString('onboarding_postcode') ?? '';
       _dobController.text = prefs.getString('onboarding_dob') ?? '';
-      _nationalityController.text = prefs.getString('onboarding_nationality') ?? '';
-      _accountPurposeController.text = prefs.getString('onboarding_accountPurpose') ?? '';
-      _selectedEmploymentStatus = prefs.getString('onboarding_employmentStatus');
-      _selectedIncomeRange = prefs.getString('onboarding_incomeRange');
-      _selectedSourceOfFunds = prefs.getString('onboarding_sourceOfFunds');
+      _selectedNationality = prefs.getString('onboarding_nationality') ?? 'British';
+      _termsAccepted = prefs.getBool('onboarding_termsAccepted') ?? false;
+      _emailNotificationsConsent = prefs.getBool('onboarding_emailNotifications') ?? false;
+      _pushNotificationsConsent = prefs.getBool('onboarding_pushNotifications') ?? false;
       _currentStep = prefs.getInt('onboarding_currentStep') ?? 0;
     });
   }
@@ -89,17 +226,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     await prefs.setString('onboarding_city', _cityController.text);
     await prefs.setString('onboarding_postcode', _postcodeController.text);
     await prefs.setString('onboarding_dob', _dobController.text);
-    await prefs.setString('onboarding_nationality', _nationalityController.text);
-    await prefs.setString('onboarding_accountPurpose', _accountPurposeController.text);
-    if (_selectedEmploymentStatus != null) {
-      await prefs.setString('onboarding_employmentStatus', _selectedEmploymentStatus!);
-    }
-    if (_selectedIncomeRange != null) {
-      await prefs.setString('onboarding_incomeRange', _selectedIncomeRange!);
-    }
-    if (_selectedSourceOfFunds != null) {
-      await prefs.setString('onboarding_sourceOfFunds', _selectedSourceOfFunds!);
-    }
+    await prefs.setString('onboarding_nationality', _selectedNationality ?? 'British');
+    await prefs.setBool('onboarding_termsAccepted', _termsAccepted);
+    await prefs.setBool('onboarding_emailNotifications', _emailNotificationsConsent);
+    await prefs.setBool('onboarding_pushNotifications', _pushNotificationsConsent);
     await prefs.setInt('onboarding_currentStep', _currentStep);
   }
 
@@ -114,14 +244,68 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     await prefs.remove('onboarding_postcode');
     await prefs.remove('onboarding_dob');
     await prefs.remove('onboarding_nationality');
-    await prefs.remove('onboarding_accountPurpose');
-    await prefs.remove('onboarding_employmentStatus');
-    await prefs.remove('onboarding_incomeRange');
-    await prefs.remove('onboarding_sourceOfFunds');
+    await prefs.remove('onboarding_termsAccepted');
+    await prefs.remove('onboarding_emailNotifications');
+    await prefs.remove('onboarding_pushNotifications');
     await prefs.remove('onboarding_currentStep');
   }
 
+  Future<void> _lookupPostcode() async {
+    final postcode = _postcodeController.text;
+
+    // Validate postcode format first
+    if (!_addressLookupService.isValidPostcodeFormat(postcode)) {
+      setState(() {
+        _addressLookupError = 'Please enter a valid UK postcode';
+        _addressResults = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoadingAddresses = true;
+      _addressLookupError = null;
+      _addressResults = null;
+      _selectedAddress = null;
+    });
+
+    try {
+      final addresses = await _addressLookupService.lookupPostcode(postcode);
+      setState(() {
+        _addressResults = addresses;
+        _isLoadingAddresses = false;
+      });
+    } catch (e) {
+      setState(() {
+        _addressLookupError = e.toString().replaceAll('Exception: ', '');
+        _isLoadingAddresses = false;
+        _addressResults = null;
+      });
+    }
+  }
+
+  void _selectAddress(UKAddress? address) {
+    setState(() {
+      _selectedAddress = address;
+      if (address != null) {
+        _addressLine1Controller.text = address.primaryAddressLine;
+        _cityController.text = address.city;
+      }
+    });
+  }
+
   void _nextStep() {
+    // Special validation for terms and conditions step
+    if (_currentStep == 3 && !_termsAccepted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please accept the terms and conditions to continue'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     if (_formKey.currentState?.validate() ?? false) {
       _saveData();
       if (_currentStep < 5) {
@@ -139,6 +323,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       _saveData();
       setState(() {
         _currentStep--;
+        // Reset scroll state when going back to terms page
+        if (_currentStep == 3) {
+          _hasScrolledToBottom = false;
+        }
       });
     }
   }
@@ -218,23 +406,96 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             labelText: 'Date of Birth',
             hintText: 'DD/MM/YYYY',
           ),
+          keyboardType: TextInputType.number,
+          inputFormatters: [DateInputFormatter()],
           validator: (value) {
             if (value == null || value.isEmpty) {
               return 'Please enter your date of birth';
             }
+
+            // Check format matches DD/MM/YYYY
+            final dateRegex = RegExp(r'^\d{2}/\d{2}/\d{4}$');
+            if (!dateRegex.hasMatch(value)) {
+              return 'Please enter date in DD/MM/YYYY format';
+            }
+
+            // Parse and validate the date
+            final parts = value.split('/');
+            final day = int.tryParse(parts[0]);
+            final month = int.tryParse(parts[1]);
+            final year = int.tryParse(parts[2]);
+
+            if (day == null || month == null || year == null) {
+              return 'Invalid date';
+            }
+
+            // Check valid ranges
+            if (month < 1 || month > 12) {
+              return 'Month must be between 01 and 12';
+            }
+
+            if (day < 1 || day > 31) {
+              return 'Day must be between 01 and 31';
+            }
+
+            // Check if date is valid (e.g., not 31/02/2000)
+            try {
+              final date = DateTime(year, month, day);
+              // Verify the parsed date matches input (catches invalid dates like Feb 31)
+              if (date.day != day || date.month != month || date.year != year) {
+                return 'Invalid date';
+              }
+
+              // Check if user is at least 18 years old
+              final now = DateTime.now();
+              final age = now.year - date.year;
+              final hasHadBirthdayThisYear = now.month > date.month ||
+                  (now.month == date.month && now.day >= date.day);
+
+              if (age < 18 || (age == 18 && !hasHadBirthdayThisYear)) {
+                return 'You must be at least 18 years old';
+              }
+
+              // Check if date is not in the future
+              if (date.isAfter(now)) {
+                return 'Date cannot be in the future';
+              }
+
+              // Check reasonable age limit (e.g., not older than 120 years)
+              if (age > 120) {
+                return 'Please enter a valid date of birth';
+              }
+            } catch (e) {
+              return 'Invalid date';
+            }
+
             return null;
           },
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          controller: _nationalityController,
+        DropdownButtonFormField<String>(
+          value: _selectedNationality ?? 'British',
           decoration: const InputDecoration(
             labelText: 'Nationality',
-            hintText: 'e.g., British',
+            prefixIcon: Icon(Icons.public),
           ),
+          isExpanded: true,
+          items: _nationalities.where((n) => n.isNotEmpty).map((nationality) {
+            return DropdownMenuItem<String>(
+              value: nationality,
+              child: Text(nationality),
+            );
+          }).toList(),
+          onChanged: (value) {
+            if (value != null && value.isNotEmpty) {
+              setState(() {
+                _selectedNationality = value;
+              });
+            }
+          },
           validator: (value) {
             if (value == null || value.isEmpty) {
-              return 'Please enter your nationality';
+              return 'Please select your nationality';
             }
             return null;
           },
@@ -268,6 +529,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             hintText: 'your.email@example.com',
           ),
           keyboardType: TextInputType.emailAddress,
+          enabled: false,
           validator: (value) {
             if (value == null || value.isEmpty) {
               return 'Please enter your email';
@@ -279,19 +541,52 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           },
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          controller: _phoneController,
-          decoration: const InputDecoration(
-            labelText: 'Phone Number',
-            hintText: '+44 7xxx xxxxxx',
-          ),
-          keyboardType: TextInputType.phone,
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter your phone number';
-            }
-            return null;
-          },
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Country code field (disabled, showing +44)
+            SizedBox(
+              width: 80,
+              child: TextFormField(
+                initialValue: '+44',
+                decoration: const InputDecoration(
+                  labelText: 'Code',
+                ),
+                enabled: false,
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Phone number field
+            Expanded(
+              child: TextFormField(
+                controller: _phoneController,
+                decoration: const InputDecoration(
+                  labelText: 'Phone Number',
+                  hintText: '7xxx xxxxxx',
+                ),
+                keyboardType: TextInputType.phone,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your phone number';
+                  }
+
+                  // Remove spaces and common separators
+                  final cleaned = value.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+
+                  // UK mobile numbers: 10 digits starting with 7
+                  // UK landline numbers: 10 digits starting with 1, 2, or 3
+                  final ukMobileRegex = RegExp(r'^7\d{9}$');
+                  final ukLandlineRegex = RegExp(r'^[123]\d{9}$');
+
+                  if (!ukMobileRegex.hasMatch(cleaned) && !ukLandlineRegex.hasMatch(cleaned)) {
+                    return 'Please enter a valid UK phone number (10 digits)';
+                  }
+
+                  return null;
+                },
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -315,6 +610,123 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           ),
         ),
         const SizedBox(height: 32),
+
+        // Postcode field with Find Address button
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _postcodeController,
+                decoration: const InputDecoration(
+                  labelText: 'Postcode',
+                  hintText: 'e.g., SW1A 1AA',
+                ),
+                textCapitalization: TextCapitalization.characters,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your postcode';
+                  }
+                  return null;
+                },
+                onChanged: (value) {
+                  // Clear address results when postcode changes
+                  if (_addressResults != null) {
+                    setState(() {
+                      _addressResults = null;
+                      _selectedAddress = null;
+                      _addressLookupError = null;
+                    });
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ElevatedButton(
+                onPressed: _isLoadingAddresses ? null : _lookupPostcode,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryGreen,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                ),
+                child: _isLoadingAddresses
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      )
+                    : const Icon(Icons.search, size: 24),
+              ),
+            ),
+          ],
+        ),
+
+        // Error message
+        if (_addressLookupError != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.red.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.red.shade200),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _addressLookupError!,
+                    style: TextStyle(
+                      color: Colors.red.shade700,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        // Address selection dropdown
+        if (_addressResults != null && _addressResults!.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          DropdownButtonFormField<UKAddress>(
+            value: _selectedAddress,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: 'Select Your Address',
+              hintText: '${_addressResults!.length} addresses found',
+              prefixIcon: const Icon(Icons.location_on),
+            ),
+            items: _addressResults!.map((address) {
+              return DropdownMenuItem<UKAddress>(
+                value: address,
+                child: Text(
+                  address.singleLineAddress,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              );
+            }).toList(),
+            onChanged: _selectAddress,
+            validator: (value) {
+              if (value == null && _addressResults != null) {
+                return 'Please select an address from the list';
+              }
+              return null;
+            },
+          ),
+        ],
+
+        // Address fields (auto-filled or manual entry)
+        const SizedBox(height: 16),
         TextFormField(
           controller: _addressLine1Controller,
           decoration: const InputDecoration(
@@ -332,7 +744,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         TextFormField(
           controller: _cityController,
           decoration: const InputDecoration(
-            labelText: 'City',
+            labelText: 'City/Town',
             hintText: 'Enter your city',
           ),
           validator: (value) {
@@ -342,155 +754,238 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             return null;
           },
         ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _postcodeController,
-          decoration: const InputDecoration(
-            labelText: 'Postcode',
-            hintText: 'e.g., SW1A 1AA',
+
+        // Helper text for manual entry
+        if (_addressResults == null || _addressResults!.isEmpty) ...[
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.lightGreen,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline, color: AppTheme.primaryGreen, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Can\'t find your address? You can enter it manually above.',
+                    style: TextStyle(
+                      color: AppTheme.primaryGreen,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter your postcode';
-            }
-            return null;
-          },
-        ),
+        ],
       ],
     );
   }
 
-  Widget _buildEmploymentStep() {
+
+  Widget _buildTermsStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Employment & Income',
+          'Terms & Conditions',
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 8),
         Text(
-          'Tell us about your employment',
+          'Please review and accept our terms',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: AppTheme.textGray,
           ),
         ),
-        const SizedBox(height: 32),
-        DropdownButtonFormField<String>(
-          value: _selectedEmploymentStatus,
-          decoration: const InputDecoration(
-            labelText: 'Employment Status',
-            hintText: 'Select your employment status',
+        const SizedBox(height: 24),
+
+        // Scrollable terms container
+        Container(
+          height: 400,
+          decoration: BoxDecoration(
+            border: Border.all(color: AppTheme.backgroundGray, width: 2),
+            borderRadius: BorderRadius.circular(12),
+            color: Colors.white,
           ),
-          items: const [
-            DropdownMenuItem(value: 'employed', child: Text('Employed')),
-            DropdownMenuItem(value: 'self-employed', child: Text('Self-Employed')),
-            DropdownMenuItem(value: 'unemployed', child: Text('Unemployed')),
-            DropdownMenuItem(value: 'student', child: Text('Student')),
-            DropdownMenuItem(value: 'retired', child: Text('Retired')),
-          ],
-          onChanged: (value) {
-            setState(() {
-              _selectedEmploymentStatus = value;
-            });
-          },
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please select your employment status';
-            }
-            return null;
-          },
+          child: Scrollbar(
+            controller: _termsScrollController,
+            thumbVisibility: true,
+            child: SingleChildScrollView(
+              controller: _termsScrollController,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Terms and Conditions of Service',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Last Updated: ${DateTime.now().year}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppTheme.textGray,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  _buildTermsSection(
+                    '1. Introduction',
+                    'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTermsSection(
+                    '2. Account Terms',
+                    'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Vestibulum tortor quam, feugiat vitae, ultricies eget, tempor sit amet, ante. Donec eu libero sit amet quam egestas semper. Aenean ultricies mi vitae est. Mauris placerat eleifend leo.',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTermsSection(
+                    '3. Privacy and Data Protection',
+                    'Quisque rutrum. Aenean imperdiet. Etiam ultricies nisi vel augue. Curabitur ullamcorper ultricies nisi. Nam eget dui. Etiam rhoncus. Maecenas tempus, tellus eget condimentum rhoncus, sem quam semper libero, sit amet adipiscing sem neque sed ipsum. Nam quam nunc, blandit vel, luctus pulvinar, hendrerit id, lorem.',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTermsSection(
+                    '4. User Responsibilities',
+                    'Maecenas nec odio et ante tincidunt tempus. Donec vitae sapien ut libero venenatis faucibus. Nullam quis ante. Etiam sit amet orci eget eros faucibus tincidunt. Duis leo. Sed fringilla mauris sit amet nibh. Donec sodales sagittis magna. Sed consequat, leo eget bibendum sodales, augue velit cursus nunc.',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTermsSection(
+                    '5. Service Availability',
+                    'Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit.',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTermsSection(
+                    '6. Fees and Charges',
+                    'At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident, similique sunt in culpa qui officia deserunt mollitia animi, id est laborum et dolorum fuga.',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTermsSection(
+                    '7. Limitation of Liability',
+                    'Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae. Itaque earum rerum hic tenetur a sapiente delectus, ut aut reiciendis voluptatibus maiores alias consequatur aut perferendis doloribus asperiores repellat.',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTermsSection(
+                    '8. Termination',
+                    'Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus, omnis voluptas assumenda est, omnis dolor repellendus. Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet.',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTermsSection(
+                    '9. Governing Law',
+                    'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus posuere velit aliquet. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Donec id elit non mi porta gravida at eget metus.',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTermsSection(
+                    '10. Contact Information',
+                    'Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. Duis mollis, est non commodo luctus, nisi erat porttitor ligula, eget lacinia odio sem nec elit. Cras mattis consectetur purus sit amet fermentum. Donec sed odio dui.',
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: 16),
-        DropdownButtonFormField<String>(
-          value: _selectedIncomeRange,
-          decoration: const InputDecoration(
-            labelText: 'Annual Income',
-            hintText: 'Select your income range',
+
+        const SizedBox(height: 24),
+
+        // Scroll reminder if not scrolled to bottom
+        if (!_hasScrolledToBottom)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.orange.shade200),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline, color: Colors.orange.shade700, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Please scroll down to read all terms before accepting',
+                    style: TextStyle(
+                      color: Colors.orange.shade700,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          items: const [
-            DropdownMenuItem(value: '0-20k', child: Text('£0 - £20,000')),
-            DropdownMenuItem(value: '20k-40k', child: Text('£20,000 - £40,000')),
-            DropdownMenuItem(value: '40k-60k', child: Text('£40,000 - £60,000')),
-            DropdownMenuItem(value: '60k-100k', child: Text('£60,000 - £100,000')),
-            DropdownMenuItem(value: '100k+', child: Text('£100,000+')),
-          ],
-          onChanged: (value) {
-            setState(() {
-              _selectedIncomeRange = value;
-            });
-          },
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please select your income range';
-            }
-            return null;
-          },
+
+        if (!_hasScrolledToBottom) const SizedBox(height: 16),
+
+        // Acceptance checkbox
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppTheme.lightGreen,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Checkbox(
+                value: _termsAccepted,
+                onChanged: _hasScrolledToBottom
+                    ? (value) {
+                        setState(() {
+                          _termsAccepted = value ?? false;
+                        });
+                      }
+                    : null,
+                activeColor: AppTheme.primaryGreen,
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: _hasScrolledToBottom
+                      ? () {
+                          setState(() {
+                            _termsAccepted = !_termsAccepted;
+                          });
+                        }
+                      : null,
+                  child: Text(
+                    'I have read and agree to the Terms and Conditions',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: _hasScrolledToBottom
+                          ? AppTheme.primaryGreen
+                          : AppTheme.textGray,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildFinancialInfoStep() {
+  Widget _buildTermsSection(String title, String content) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Financial Information',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w600,
+          title,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 8),
         Text(
-          'Help us understand your financial situation',
+          content,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppTheme.textGray,
+            height: 1.5,
           ),
-        ),
-        const SizedBox(height: 32),
-        DropdownButtonFormField<String>(
-          value: _selectedSourceOfFunds,
-          decoration: const InputDecoration(
-            labelText: 'Source of Funds',
-            hintText: 'Where will your savings come from?',
-          ),
-          items: const [
-            DropdownMenuItem(value: 'salary', child: Text('Salary/Wages')),
-            DropdownMenuItem(value: 'business', child: Text('Business Income')),
-            DropdownMenuItem(value: 'investment', child: Text('Investments')),
-            DropdownMenuItem(value: 'inheritance', child: Text('Inheritance')),
-            DropdownMenuItem(value: 'savings', child: Text('Existing Savings')),
-            DropdownMenuItem(value: 'other', child: Text('Other')),
-          ],
-          onChanged: (value) {
-            setState(() {
-              _selectedSourceOfFunds = value;
-            });
-          },
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please select your source of funds';
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _accountPurposeController,
-          decoration: const InputDecoration(
-            labelText: 'Account Purpose',
-            hintText: 'e.g., Emergency fund, House deposit, General savings',
-          ),
-          maxLines: 2,
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please describe your account purpose';
-            }
-            return null;
-          },
+          textAlign: TextAlign.justify,
         ),
       ],
     );
@@ -603,6 +1098,165 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     );
   }
 
+  Widget _buildNotificationsStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Notification Preferences',
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Stay updated with important information',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppTheme.textGray,
+          ),
+        ),
+        const SizedBox(height: 32),
+
+        // Email notifications
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: _emailNotificationsConsent ? AppTheme.lightGreen : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _emailNotificationsConsent ? AppTheme.primaryGreen : AppTheme.backgroundGray,
+              width: 2,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.email_outlined,
+                    color: _emailNotificationsConsent ? AppTheme.primaryGreen : AppTheme.textGray,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Email Notifications',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: _emailNotificationsConsent ? AppTheme.primaryGreen : Colors.black,
+                      ),
+                    ),
+                  ),
+                  Switch(
+                    value: _emailNotificationsConsent,
+                    onChanged: (value) {
+                      setState(() {
+                        _emailNotificationsConsent = value;
+                      });
+                    },
+                    activeColor: AppTheme.primaryGreen,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Receive important updates about your account, transactions, and security alerts via email.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: _emailNotificationsConsent ? AppTheme.primaryGreen : AppTheme.textGray,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // Push notifications
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: _pushNotificationsConsent ? AppTheme.lightGreen : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _pushNotificationsConsent ? AppTheme.primaryGreen : AppTheme.backgroundGray,
+              width: 2,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.notifications_outlined,
+                    color: _pushNotificationsConsent ? AppTheme.primaryGreen : AppTheme.textGray,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Push Notifications',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: _pushNotificationsConsent ? AppTheme.primaryGreen : Colors.black,
+                      ),
+                    ),
+                  ),
+                  Switch(
+                    value: _pushNotificationsConsent,
+                    onChanged: (value) {
+                      setState(() {
+                        _pushNotificationsConsent = value;
+                      });
+                    },
+                    activeColor: AppTheme.primaryGreen,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Get instant notifications on your device for time-sensitive updates, payment confirmations, and account activity.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: _pushNotificationsConsent ? AppTheme.primaryGreen : AppTheme.textGray,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 24),
+
+        // Information box
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppTheme.backgroundGray,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, color: AppTheme.textGray, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'You can change these preferences at any time in your account settings. We respect your privacy and won\'t spam you.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textGray,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildReviewStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -634,7 +1288,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               const SizedBox(height: 12),
               _buildReviewItem('Date of Birth', _dobController.text),
               const SizedBox(height: 12),
-              _buildReviewItem('Nationality', _nationalityController.text),
+              _buildReviewItem('Nationality', _selectedNationality ?? 'British'),
               const SizedBox(height: 12),
               _buildReviewItem('Email', _emailController.text),
               const SizedBox(height: 12),
@@ -751,8 +1405,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                       if (_currentStep == 0) _buildPersonalInfoStep(),
                       if (_currentStep == 1) _buildContactInfoStep(),
                       if (_currentStep == 2) _buildAddressStep(),
-                      if (_currentStep == 3) _buildEmploymentStep(),
-                      if (_currentStep == 4) _buildFinancialInfoStep(),
+                      if (_currentStep == 3) _buildTermsStep(),
+                      if (_currentStep == 4) _buildNotificationsStep(),
                       if (_currentStep == 5) _buildVerificationStep(),
                       const SizedBox(height: 100),
                     ],
