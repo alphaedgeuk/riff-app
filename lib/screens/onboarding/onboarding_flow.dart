@@ -131,9 +131,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   final ScrollController _termsScrollController = ScrollController();
   bool _hasScrolledToBottom = false;
 
-  // Notification consent state
-  bool _emailNotificationsConsent = false;
-  bool _pushNotificationsConsent = false;
+  // Notification consent state (enabled by default)
+  bool _emailNotificationsConsent = true;
+  bool _pushNotificationsConsent = true;
 
   // Address lookup state
   late final AddressLookupService _addressLookupService;
@@ -210,8 +210,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       _dobController.text = prefs.getString('onboarding_dob') ?? '';
       _selectedNationality = prefs.getString('onboarding_nationality') ?? 'British';
       _termsAccepted = prefs.getBool('onboarding_termsAccepted') ?? false;
-      _emailNotificationsConsent = prefs.getBool('onboarding_emailNotifications') ?? false;
-      _pushNotificationsConsent = prefs.getBool('onboarding_pushNotifications') ?? false;
+      _emailNotificationsConsent = prefs.getBool('onboarding_emailNotifications') ?? true;
+      _pushNotificationsConsent = prefs.getBool('onboarding_pushNotifications') ?? true;
       _currentStep = prefs.getInt('onboarding_currentStep') ?? 0;
     });
   }

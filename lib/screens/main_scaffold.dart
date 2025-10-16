@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../config/app_theme.dart';
 import 'home/home_page.dart';
+import 'home/portfolio_detail_page.dart';
 import 'agents/agents_page.dart';
 import 'pay/pay_page.dart';
 import 'banks/banks_page.dart';
@@ -19,11 +20,23 @@ class MainScaffold extends StatefulWidget {
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
   bool _showProfilePage = false;
+  bool _showPortfolioDetail = false;
 
   Widget _getPage(int index) {
     switch (index) {
       case 0:
-        return const HomePageContent();
+        return HomePageContent(
+          onNavigateToTab: (tabIndex) {
+            setState(() {
+              _currentIndex = tabIndex;
+            });
+          },
+          onNavigateToPortfolioDetail: () {
+            setState(() {
+              _showPortfolioDetail = true;
+            });
+          },
+        );
       case 1:
         return const AgentsPage(key: ValueKey('agents_page'));
       case 2:
@@ -33,7 +46,18 @@ class _MainScaffoldState extends State<MainScaffold> {
       case 4:
         return const SettingsPage();
       default:
-        return const HomePageContent();
+        return HomePageContent(
+          onNavigateToTab: (tabIndex) {
+            setState(() {
+              _currentIndex = tabIndex;
+            });
+          },
+          onNavigateToPortfolioDetail: () {
+            setState(() {
+              _showPortfolioDetail = true;
+            });
+          },
+        );
     }
   }
 
@@ -44,19 +68,20 @@ class _MainScaffoldState extends State<MainScaffold> {
 
     final scaffold = Scaffold(
             appBar: AppBar(
-              leading: _showProfilePage
+              leading: (_showProfilePage || _showPortfolioDetail)
                 ? IconButton(
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () {
                       setState(() {
                         _showProfilePage = false;
+                        _showPortfolioDetail = false;
                       });
                     },
                   )
                 : null,
               title: Row(
                 children: [
-                  if (!_showProfilePage) ...[
+                  if (!_showProfilePage && !_showPortfolioDetail) ...[
                     Image.asset(
                       'assets/logos/riff_favicon.png',
                       height: 28,
@@ -64,11 +89,15 @@ class _MainScaffoldState extends State<MainScaffold> {
                     ),
                     const SizedBox(width: 12),
                   ],
-                  Text(_showProfilePage ? 'Profile' : 'Riff'),
+                  Text(_showProfilePage
+                    ? 'Profile'
+                    : _showPortfolioDetail
+                      ? 'Portfolio'
+                      : 'Riff'),
                 ],
               ),
               actions: [
-                if (!_showProfilePage)
+                if (!_showProfilePage && !_showPortfolioDetail)
                   IconButton(
                     icon: const Icon(Icons.person, size: 24),
                     onPressed: () {
@@ -82,7 +111,9 @@ class _MainScaffoldState extends State<MainScaffold> {
             ),
             body: _showProfilePage
               ? const ProfilePageContent()
-              : _getPage(_currentIndex),
+              : _showPortfolioDetail
+                ? const PortfolioDetailPageContent()
+                : _getPage(_currentIndex),
             bottomNavigationBar: Container(
               decoration: BoxDecoration(
                 border: Border(
@@ -94,41 +125,42 @@ class _MainScaffoldState extends State<MainScaffold> {
                 onTap: (index) {
                   setState(() {
                     _currentIndex = index;
+                    _showPortfolioDetail = false;
                   });
                 },
                 type: BottomNavigationBarType.fixed,
                 backgroundColor: AppTheme.primaryWhite,
-                selectedItemColor: AppTheme.primaryBlack,
+                selectedItemColor: AppTheme.riffGreen,
                 unselectedItemColor: AppTheme.textGray,
-                selectedFontSize: 12,
-                unselectedFontSize: 12,
+                selectedFontSize: 13,
+                unselectedFontSize: 11,
                 showSelectedLabels: true,
                 showUnselectedLabels: true,
                 elevation: 0,
                 items: const [
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.home),
-                    activeIcon: Icon(Icons.home),
+                    icon: Icon(Icons.home_outlined),
+                    activeIcon: Icon(Icons.home, size: 28),
                     label: 'Home',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.psychology),
-                    activeIcon: Icon(Icons.psychology),
+                    icon: Icon(Icons.psychology_outlined),
+                    activeIcon: Icon(Icons.psychology, size: 28),
                     label: 'Agent',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.account_balance),
-                    activeIcon: Icon(Icons.account_balance),
+                    icon: Icon(Icons.account_balance_outlined),
+                    activeIcon: Icon(Icons.account_balance, size: 28),
                     label: 'Banks',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.payments),
-                    activeIcon: Icon(Icons.payments),
+                    icon: Icon(Icons.payments_outlined),
+                    activeIcon: Icon(Icons.payments, size: 28),
                     label: 'Pay',
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.settings),
-                    activeIcon: Icon(Icons.settings),
+                    icon: Icon(Icons.settings_outlined),
+                    activeIcon: Icon(Icons.settings, size: 28),
                     label: 'Settings',
                   ),
                 ],

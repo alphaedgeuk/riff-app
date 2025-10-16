@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../config/app_theme.dart';
 import '../main_scaffold.dart';
+import 'portfolio_detail_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -15,7 +16,14 @@ class HomePage extends StatelessWidget {
 
 // Home page content without scaffold (used inside MainScaffold)
 class HomePageContent extends StatelessWidget {
-  const HomePageContent({super.key});
+  final Function(int)? onNavigateToTab;
+  final VoidCallback? onNavigateToPortfolioDetail;
+
+  const HomePageContent({
+    super.key,
+    this.onNavigateToTab,
+    this.onNavigateToPortfolioDetail,
+  });
 
   String _getDisplayName(User? user) {
     if (user?.displayName != null && user!.displayName!.isNotEmpty) {
@@ -67,19 +75,19 @@ class HomePageContent extends StatelessWidget {
               const SizedBox(height: 24),
 
               // Top News Banner
-              const CyclingNewsBanner(),
+              CyclingNewsBanner(onNavigateToTab: onNavigateToTab),
               const SizedBox(height: 24),
 
               // Agent Section
-              _buildAgentSection(context),
+              _buildAgentSection(context, onNavigateToTab),
               const SizedBox(height: 24),
 
               // Agent Insight
-              _buildAgentInsight(context),
+              _buildAgentInsight(context, onNavigateToTab),
               const SizedBox(height: 24),
 
               // Portfolio Overview
-              _buildPortfolioOverview(context),
+              _buildPortfolioOverview(context, onNavigateToPortfolioDetail),
               const SizedBox(height: 16),
 
               // Banking Split
@@ -92,38 +100,43 @@ class HomePageContent extends StatelessWidget {
     );
   }
 
-  Widget _buildAgentSection(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: Colors.grey.shade200),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.smart_toy,
-                color: AppTheme.primaryBlack,
-                size: 24,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                '${_getDisplayName(FirebaseAuth.instance.currentUser)}\'s Agent',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
+  Widget _buildAgentSection(BuildContext context, Function(int)? onNavigateToTab) {
+    return GestureDetector(
+      onTap: () {
+        // Navigate to Agent tab (index 1)
+        onNavigateToTab?.call(1);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: Colors.grey.shade200),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.smart_toy,
+                  color: AppTheme.primaryBlack,
+                  size: 24,
                 ),
-              ),
-              const Spacer(),
-              Icon(
-                Icons.sensors,
-                color: AppTheme.riffGreen,
-                size: 24,
-              ),
-            ],
-          ),
+                const SizedBox(width: 12),
+                Text(
+                  '${_getDisplayName(FirebaseAuth.instance.currentUser)}\'s Agent',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                Icon(
+                  Icons.sensors,
+                  color: AppTheme.riffGreen,
+                  size: 24,
+                ),
+              ],
+            ),
           const SizedBox(height: 20),
           _buildAgentMetric(
             context,
@@ -146,6 +159,7 @@ class HomePageContent extends StatelessWidget {
             '£1,200',
           ),
         ],
+      ),
       ),
     );
   }
@@ -190,51 +204,62 @@ class HomePageContent extends StatelessWidget {
     );
   }
 
-  Widget _buildAgentInsight(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.riffGreen.withOpacity(0.1),
-        border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppTheme.riffGreen,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              'Agent Insight',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 10,
+  Widget _buildAgentInsight(BuildContext context, Function(int)? onNavigateToTab) {
+    return GestureDetector(
+      onTap: () {
+        // Navigate to Agent tab (index 1)
+        onNavigateToTab?.call(1);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppTheme.riffGreen.withOpacity(0.1),
+          border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppTheme.riffGreen,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                'Agent Insight',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              '2 new opportunities to boost savings',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.primaryBlack,
-                fontSize: 13,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                '2 new opportunities to boost savings',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.primaryBlack,
+                  fontSize: 13,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
-        ],
+            Icon(
+              Icons.chevron_right,
+              color: AppTheme.textGray,
+              size: 18,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildPortfolioOverview(BuildContext context) {
+  Widget _buildPortfolioOverview(BuildContext context, VoidCallback? onNavigateToPortfolioDetail) {
     return GestureDetector(
       onTap: () {
-        // TODO: Navigate to graph view
+        onNavigateToPortfolioDetail?.call();
       },
       child: Container(
         padding: const EdgeInsets.all(24),
@@ -418,7 +443,9 @@ class HomePageContent extends StatelessWidget {
 
 // Cycling News Banner Widget
 class CyclingNewsBanner extends StatefulWidget {
-  const CyclingNewsBanner({super.key});
+  final Function(int)? onNavigateToTab;
+
+  const CyclingNewsBanner({super.key, this.onNavigateToTab});
 
   @override
   State<CyclingNewsBanner> createState() => _CyclingNewsBannerState();
@@ -480,42 +507,53 @@ class _CyclingNewsBannerState extends State<CyclingNewsBanner> with SingleTicker
   @override
   Widget build(BuildContext context) {
     if (_animationController == null) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppTheme.riffGreen.withOpacity(0.1),
-          border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppTheme.riffGreen,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                'Top News',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 10,
+      return GestureDetector(
+        onTap: () {
+          // Navigate to Banks tab (index 2)
+          widget.onNavigateToTab?.call(2);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppTheme.riffGreen.withOpacity(0.1),
+            border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.riffGreen,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'Top News',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 10,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                _newsItems[_currentIndex],
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.primaryBlack,
-                  fontSize: 13,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  _newsItems[_currentIndex],
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppTheme.primaryBlack,
+                    fontSize: 13,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
+              Icon(
+                Icons.chevron_right,
+                color: AppTheme.textGray,
+                size: 18,
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -550,70 +588,81 @@ class _CyclingNewsBannerState extends State<CyclingNewsBanner> with SingleTicker
       ),
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.riffGreen.withOpacity(0.1),
-        border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppTheme.riffGreen,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              'Top News',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 10,
+    return GestureDetector(
+      onTap: () {
+        // Navigate to Banks tab (index 2)
+        widget.onNavigateToTab?.call(2);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppTheme.riffGreen.withOpacity(0.1),
+          border: Border.all(color: AppTheme.riffGreen.withOpacity(0.3)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppTheme.riffGreen,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                'Top News',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ClipRect(
-              child: Stack(
-                children: [
-                  // Current text sliding up
-                  SlideTransition(
-                    position: slideUpAnimation,
-                    child: FadeTransition(
-                      opacity: fadeOutAnimation,
-                      child: Text(
-                        _newsItems[_currentIndex],
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.primaryBlack,
-                          fontSize: 13,
+            const SizedBox(width: 12),
+            Expanded(
+              child: ClipRect(
+                child: Stack(
+                  children: [
+                    // Current text sliding up
+                    SlideTransition(
+                      position: slideUpAnimation,
+                      child: FadeTransition(
+                        opacity: fadeOutAnimation,
+                        child: Text(
+                          _newsItems[_currentIndex],
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: AppTheme.primaryBlack,
+                            fontSize: 13,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
-                  // Next text sliding up from below
-                  SlideTransition(
-                    position: slideInAnimation,
-                    child: FadeTransition(
-                      opacity: fadeInAnimation,
-                      child: Text(
-                        _newsItems[_nextIndex],
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.primaryBlack,
-                          fontSize: 13,
+                    // Next text sliding up from below
+                    SlideTransition(
+                      position: slideInAnimation,
+                      child: FadeTransition(
+                        opacity: fadeInAnimation,
+                        child: Text(
+                          _newsItems[_nextIndex],
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: AppTheme.primaryBlack,
+                            fontSize: 13,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+            Icon(
+              Icons.chevron_right,
+              color: AppTheme.textGray,
+              size: 18,
+            ),
+          ],
+        ),
       ),
     );
   }

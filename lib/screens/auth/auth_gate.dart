@@ -42,6 +42,18 @@ class _AuthGateState extends State<AuthGate> {
               EmailAuthProvider(),
             ],
             actions: [
+              AuthStateChangeAction<SignedIn>((context, state) async {
+                // Log bearer token for testing
+                try {
+                  final idToken = await state.user?.getIdToken();
+                  print('========================================');
+                  print('BEARER TOKEN (for testing):');
+                  print(idToken);
+                  print('========================================');
+                } catch (e) {
+                  print('Error getting ID token: $e');
+                }
+              }),
               AuthStateChangeAction<UserCreated>((context, state) async {
                 // Set default profile photo
                 try {
