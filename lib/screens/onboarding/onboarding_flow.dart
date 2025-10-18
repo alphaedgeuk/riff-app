@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../config/app_theme.dart';
 import '../../services/address_lookup_service.dart';
+import '../../services/riff_api_service.dart';
 import '../../models/address.dart';
+import '../../models/client.dart';
 
 /// Custom formatter for DD/MM/YYYY date format
 class DateInputFormatter extends TextInputFormatter {
@@ -141,6 +143,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   UKAddress? _selectedAddress;
   bool _isLoadingAddresses = false;
   String? _addressLookupError;
+
+  // API service
+  final RiffApiService _apiService = RiffApiService();
 
   @override
   void initState() {
@@ -331,27 +336,116 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     }
   }
 
-  void _completeOnboarding() {
-    _saveData();
+  Future<void> _completeOnboarding() async {
+    await _saveData();
+
+    // Show loading dialog
+    if (!mounted) return;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Onboarding Complete!'),
-        content: const Text('Your application has been submitted. We\'ll review it and get back to you shortly.'),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await _clearSavedData();
-              if (context.mounted) {
-                Navigator.of(context).pop();
-                Navigator.of(context).pop();
-              }
-            },
-            child: const Text('Done'),
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Submitting your information...'),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
+
+    try {
+      // Convert DD/MM/YYYY to ISO format (YYYY-MM-DD)
+      String? isoDateOfBirth;
+      if (_dobController.text.isNotEmpty) {
+        final parts = _dobController.text.split('/');
+        if (parts.length == 3) {
+          isoDateOfBirth = '${parts[2]}-${parts[1]}-${parts[0]}';
+        }
+      }
+
+      // Format phone number with +44 country code
+      String? formattedPhone;
+      if (_phoneController.text.isNotEmpty) {
+        final cleaned = _phoneController.text.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+        formattedPhone = '+44 $cleaned';
+      }
+
+      // Create update request
+      final updateRequest = UpdateProfileRequest(
+        firstName: _firstNameController.text.isNotEmpty ? _firstNameController.text : null,
+        lastName: _lastNameController.text.isNotEmpty ? _lastNameController.text : null,
+        dateOfBirth: isoDateOfBirth,
+        nationality: _selectedNationality,
+        phoneNumber: formattedPhone,
+        address: Address(
+          postcode: _postcodeController.text.isNotEmpty ? _postcodeController.text.toUpperCase() : null,
+          addressLine1: _addressLine1Controller.text.isNotEmpty ? _addressLine1Controller.text : null,
+          addressLine2: null, // We don't collect addressLine2 in onboarding
+          cityOrTown: _cityController.text.isNotEmpty ? _cityController.text : null,
+        ),
+      );
+
+      // Submit to API
+      await _apiService.updateMe(updateRequest);
+
+      // Close loading dialog
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+
+      // Show success dialog
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Onboarding Complete!'),
+          content: const Text('Your application has been submitted successfully. We\'ll review it and get back to you shortly.'),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                await _clearSavedData();
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).pop();
+                }
+              },
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      // Close loading dialog
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+
+      // Show error dialog
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Submission Failed'),
+          content: Text('Failed to submit your information: ${e.toString()}\n\nPlease try again or contact support if the problem persists.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    }
   }
 
   Widget _buildPersonalInfoStep() {

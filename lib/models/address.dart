@@ -48,3 +48,38 @@ class UKAddress {
     return postTown;
   }
 }
+
+/// Model for Address used in API requests/responses (matches API spec)
+class Address {
+  final String? postcode;
+  final String? addressLine1;
+  final String? addressLine2;
+  final String? cityOrTown;
+
+  Address({
+    this.postcode,
+    this.addressLine1,
+    this.addressLine2,
+    this.cityOrTown,
+  });
+
+  factory Address.fromJson(Map<String, dynamic> json) {
+    return Address(
+      postcode: json['postcode'] as String?,
+      addressLine1: json['addressLine1'] as String?,
+      addressLine2: json['addressLine2'] as String?,
+      cityOrTown: json['cityOrTown'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
+
+    if (postcode != null) json['postcode'] = postcode;
+    if (addressLine1 != null) json['addressLine1'] = addressLine1;
+    if (addressLine2 != null) json['addressLine2'] = addressLine2;
+    if (cityOrTown != null) json['cityOrTown'] = cityOrTown;
+
+    return json;
+  }
+}

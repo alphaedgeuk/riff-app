@@ -1,0 +1,820 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Riff Server API",
+    "description": "REST API for Riff Server with Firebase authentication and role-based access control",
+    "version": "1.0.0",
+    "contact": {
+      "name": "API Support"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Test",
+      "description": "Test endpoints"
+    },
+    {
+      "name": "Admin",
+      "description": "Admin endpoints for user management"
+    },
+    {
+      "name": "Bootstrap",
+      "description": "Bootstrap endpoints - DISABLE IN PRODUCTION"
+    },
+    {
+      "name": "User",
+      "description": "User self-service endpoints"
+    },
+    {
+      "name": "Account Metadata",
+      "description": "Bank account metadata endpoints"
+    }
+  ],
+  "paths": {
+    "/riff/v1/test": {
+      "get": {
+        "tags": ["Test"],
+        "summary": "Test endpoint",
+        "description": "Returns a simple test message",
+        "operationId": "test",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "example": "Hello from Riff Server! Authenticated user: abc123 (user@example.com)"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/admin/users/{uid}/claims": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Set custom claims for a user",
+        "description": "Add role-based permissions to a user - requires admin role",
+        "operationId": "setCustomClaims",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "description": "Firebase user ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "abc123def456"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Custom claims to set for the user",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomClaims"
+              },
+              "examples": {
+                "adminRole": {
+                  "summary": "Set admin role",
+                  "value": {
+                    "role": "admin"
+                  }
+                },
+                "userRole": {
+                  "summary": "Set user role with permissions",
+                  "value": {
+                    "role": "user",
+                    "permissions": ["read", "write"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Custom claims set successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetClaimsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get custom claims for a user",
+        "description": "Retrieve role-based permissions for a user - requires admin role",
+        "operationId": "getCustomClaims",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "description": "Firebase user ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "abc123def456"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Custom claims retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomClaims"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/admin/clients/{clientId}": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get client information (Admin)",
+        "description": "Retrieve any user's client details from MongoDB - requires admin role",
+        "operationId": "adminGetClient",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "description": "Firebase user ID of the client",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "abc123def456"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Client information retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Client not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/admin/test": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Admin test endpoint",
+        "description": "Returns a test message - admin access only",
+        "operationId": "adminTest",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "example": "Admin access granted! Welcome, administrator admin@example.com!"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/me": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Get current user information",
+        "description": "Retrieve authenticated user's details from MongoDB, create if not exists with status NEW_USER",
+        "operationId": "getMe",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User information retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["User"],
+        "summary": "Update current user profile",
+        "description": "Update authenticated user's profile information",
+        "operationId": "updateMe",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "Profile information to update",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/bootstrap/make-admin/{uid}": {
+      "post": {
+        "tags": ["Bootstrap"],
+        "summary": "Bootstrap: Make user admin",
+        "description": "One-time setup to create first admin. Requires bootstrap secret. DISABLE IN PRODUCTION",
+        "operationId": "makeAdmin",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "description": "Firebase user ID to make admin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "abc123def456"
+            }
+          },
+          {
+            "name": "X-Bootstrap-Secret",
+            "in": "header",
+            "description": "Bootstrap secret for authentication",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "your-secret-key-here"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User set as admin successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Bootstrap disabled or invalid secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/account-meta-data": {
+      "get": {
+        "tags": ["Account Metadata"],
+        "summary": "Get account metadata",
+        "description": "Retrieve information about available bank accounts including interest rate bands",
+        "operationId": "getAccountMetadata",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account metadata retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountMetadataResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CustomClaims": {
+        "type": "object",
+        "description": "Custom claims object for role-based access control",
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "User role",
+            "enum": ["admin", "user", "moderator"],
+            "example": "admin"
+          },
+          "permissions": {
+            "type": "array",
+            "description": "Additional permissions",
+            "items": {
+              "type": "string"
+            },
+            "example": ["read", "write", "delete"]
+          }
+        },
+        "additionalProperties": true
+      },
+      "SetClaimsResponse": {
+        "type": "object",
+        "required": ["message", "uid"],
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Custom claims set successfully"
+          },
+          "uid": {
+            "type": "string",
+            "description": "Firebase user ID",
+            "example": "abc123def456"
+          }
+        }
+      },
+      "BootstrapResponse": {
+        "type": "object",
+        "required": ["message", "uid", "warning"],
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "User set as admin successfully"
+          },
+          "uid": {
+            "type": "string",
+            "description": "Firebase user ID",
+            "example": "abc123def456"
+          },
+          "warning": {
+            "type": "string",
+            "example": "Remember to disable bootstrap in production!"
+          }
+        }
+      },
+      "ClientResponse": {
+        "type": "object",
+        "description": "Client information response",
+        "required": ["uid", "email", "emailVerified", "disabled", "createdAt", "lastSignInAt"],
+        "properties": {
+          "uid": {
+            "type": "string",
+            "description": "Firebase user ID",
+            "example": "abc123def456"
+          },
+          "email": {
+            "type": "string",
+            "description": "Client email address",
+            "example": "client@example.com"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Display name",
+            "example": "John Doe",
+            "nullable": true
+          },
+          "photoUrl": {
+            "type": "string",
+            "description": "Profile photo URL",
+            "nullable": true
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "Whether email is verified",
+            "example": true
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "Whether account is disabled",
+            "example": false
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Account creation timestamp (milliseconds since epoch)",
+            "example": 1609459200000
+          },
+          "lastSignInAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last sign-in timestamp (milliseconds since epoch)",
+            "example": 1672531200000
+          },
+          "customClaims": {
+            "type": "object",
+            "description": "Custom claims for role-based access control",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "Client status",
+            "example": "NEW_USER"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "User's first name",
+            "example": "John",
+            "nullable": true
+          },
+          "lastName": {
+            "type": "string",
+            "description": "User's last name",
+            "example": "Doe",
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "description": "User's date of birth in ISO format",
+            "example": "1990-05-15",
+            "nullable": true
+          },
+          "nationality": {
+            "type": "string",
+            "description": "User's nationality",
+            "example": "British",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "User's phone number",
+            "example": "+44 7700 900123",
+            "nullable": true
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "description": "Request to update user profile information",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "description": "User's first name",
+            "example": "John"
+          },
+          "lastName": {
+            "type": "string",
+            "description": "User's last name",
+            "example": "Doe"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "description": "User's date of birth in ISO format",
+            "example": "1990-05-15"
+          },
+          "nationality": {
+            "type": "string",
+            "description": "User's nationality",
+            "example": "British"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "User's phone number",
+            "example": "+44 7700 900123"
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          }
+        }
+      },
+      "Address": {
+        "type": "object",
+        "description": "User's address information",
+        "properties": {
+          "postcode": {
+            "type": "string",
+            "description": "Postal/ZIP code",
+            "example": "SW1A 1AA"
+          },
+          "addressLine1": {
+            "type": "string",
+            "description": "Address line 1",
+            "example": "10 Downing Street"
+          },
+          "addressLine2": {
+            "type": "string",
+            "description": "Address line 2",
+            "example": "Westminster",
+            "nullable": true
+          },
+          "cityOrTown": {
+            "type": "string",
+            "description": "City or town",
+            "example": "London"
+          }
+        }
+      },
+      "AccountMetadataResponse": {
+        "type": "object",
+        "description": "Account metadata response containing bank account details",
+        "required": ["id", "bankName", "accountName", "interestRateBands"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier for the account metadata",
+            "example": "64abc123def456789"
+          },
+          "bankName": {
+            "type": "string",
+            "description": "Name of the bank",
+            "example": "Barclays"
+          },
+          "accountName": {
+            "type": "string",
+            "description": "Name of the account type",
+            "example": "Blue Rewards Savings"
+          },
+          "logoPath": {
+            "type": "string",
+            "description": "Firebase Storage path to the bank's logo",
+            "example": "logos/barclays.png",
+            "nullable": true
+          },
+          "interestRateBands": {
+            "type": "array",
+            "description": "List of interest rate bands for different balance ranges",
+            "items": {
+              "$ref": "#/components/schemas/InterestRateBand"
+            }
+          }
+        }
+      },
+      "InterestRateBand": {
+        "type": "object",
+        "description": "Interest rate band for account balance ranges",
+        "required": ["minBalance", "maxBalance", "interestRate"],
+        "properties": {
+          "minBalance": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Minimum balance for this band (inclusive)",
+            "example": 0
+          },
+          "maxBalance": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Maximum balance for this band (inclusive)",
+            "example": 2500
+          },
+          "interestRate": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Interest rate percentage for this band",
+            "example": 5.1
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Error timestamp"
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP status code",
+            "example": 401
+          },
+          "error": {
+            "type": "string",
+            "description": "Error type",
+            "example": "Unauthorized"
+          },
+          "message": {
+            "type": "string",
+            "description": "Error message",
+            "example": "Invalid or missing Firebase token"
+          },
+          "path": {
+            "type": "string",
+            "description": "Request path",
+            "example": "/riff/v1/test"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "firebaseAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Firebase JWT token obtained from Firebase Authentication"
+      }
+    }
+  }
+}

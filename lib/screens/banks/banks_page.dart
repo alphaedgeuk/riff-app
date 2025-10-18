@@ -1,9 +1,47 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../config/app_theme.dart';
+import '../../services/riff_api_service.dart';
+import '../../models/account_metadata.dart';
 
-class BanksPage extends StatelessWidget {
+class BanksPage extends StatefulWidget {
   const BanksPage({super.key});
+
+  @override
+  State<BanksPage> createState() => _BanksPageState();
+}
+
+class _BanksPageState extends State<BanksPage> {
+  final RiffApiService _apiService = RiffApiService();
+  List<AccountMetadata>? _accounts;
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAccountMetadata();
+  }
+
+  Future<void> _loadAccountMetadata() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final accounts = await _apiService.getAccountMetadata();
+      setState(() {
+        _accounts = accounts;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,70 +201,102 @@ class BanksPage extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                const SizedBox(width: 12),
+                if (_isLoading)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                if (!_isLoading && !(_errorMessage != null))
+                  IconButton(
+                    icon: const Icon(Icons.refresh, size: 20),
+                    onPressed: _loadAccountMetadata,
+                    tooltip: 'Refresh',
+                  ),
               ],
             ),
             const SizedBox(height: 16),
 
-            // Accounts Available Cards (Vertical Scroll)
-            SizedBox(
-              height: 240,
-              child: ListView(
-                children: [
-                  _buildAccountCard(
-                    context,
-                    bankName: 'Nationwide',
-                    accountType: 'FlexDirect',
-                    rates: [
-                      {'amount': '£0-£2,500', 'rate': '5.0%'},
-                      {'amount': '£2,500+', 'rate': '3.5%'},
-                    ],
-                    totalInvested: '£2,500',
-                  ),
-                  const SizedBox(height: 12),
-                  _buildAccountCard(
-                    context,
-                    bankName: 'HSBC',
-                    accountType: 'Fixed Rate Bond',
-                    rates: [
-                      {'amount': '£1,000-£10,000', 'rate': '4.8%'},
-                      {'amount': '£10,000+', 'rate': '5.1%'},
-                    ],
-                    totalInvested: '£15,000',
-                  ),
-                  const SizedBox(height: 12),
-                  _buildAccountCard(
-                    context,
-                    bankName: 'Barclays',
-                    accountType: 'Blue Rewards',
-                    rates: [
-                      {'amount': 'All balances', 'rate': '2.8%'},
-                    ],
-                    totalInvested: '£0',
-                  ),
-                  const SizedBox(height: 12),
-                  _buildAccountCard(
-                    context,
-                    bankName: 'Santander',
-                    accountType: 'Edge Saver',
-                    rates: [
-                      {'amount': '£0-£4,000', 'rate': '4.5%'},
-                      {'amount': '£4,000+', 'rate': '3.8%'},
-                    ],
-                    totalInvested: '£5,000',
-                  ),
-                  const SizedBox(height: 12),
-                  _buildAccountCard(
-                    context,
-                    bankName: 'Lloyds',
-                    accountType: 'Club Lloyds',
-                    rates: [
-                      {'amount': 'All balances', 'rate': '3.2%'},
-                    ],
-                    totalInvested: '£0',
-                  ),
-                ],
+            // Error message
+            if (_errorMessage != null && !_isLoading)
+              Container(
+                padding: const EdgeInsets.all(16),
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, color: Colors.red.shade700),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Failed to load account metadata',
+                            style: TextStyle(
+                              color: Colors.red.shade700,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _errorMessage!,
+                            style: TextStyle(
+                              color: Colors.red.shade700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+
+            // Accounts Available Cards (Vertical Scroll)
+            if (_accounts != null && _accounts!.isNotEmpty)
+              SizedBox(
+                height: 240,
+                child: ListView.separated(
+                  itemCount: _accounts!.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final account = _accounts![index];
+                    return _buildAccountCard(
+                      context,
+                      account: account,
+                    );
+                  },
+                ),
+              ),
+
+            // Show loading indicator
+            if (_isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40.0),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+
+            // Show empty state
+            if (!_isLoading && _accounts != null && _accounts!.isEmpty && _errorMessage == null)
+              Container(
+                padding: const EdgeInsets.all(40),
+                child: Center(
+                  child: Text(
+                    'No accounts available',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.textGray,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -235,10 +305,7 @@ class BanksPage extends StatelessWidget {
 
   Widget _buildAccountCard(
     BuildContext context, {
-    required String bankName,
-    required String accountType,
-    required List<Map<String, String>> rates,
-    required String totalInvested,
+    required AccountMetadata account,
   }) {
     return Container(
       width: 280,
@@ -253,7 +320,7 @@ class BanksPage extends StatelessWidget {
         children: [
           // Bank name and account type
           Text(
-            bankName,
+            account.bankName,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w600,
               fontSize: 18,
@@ -261,7 +328,7 @@ class BanksPage extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            accountType,
+            account.accountName,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: AppTheme.textGray,
               fontSize: 13,
@@ -269,14 +336,14 @@ class BanksPage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Interest rates
-          ...rates.map((rate) => Padding(
+          // Interest rates from bands
+          ...account.interestRateBands.map((band) => Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  rate['amount']!,
+                  band.balanceRangeFormatted,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: AppTheme.textGray,
                     fontSize: 12,
@@ -289,7 +356,7 @@ class BanksPage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    rate['rate']!,
+                    band.interestRateFormatted,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppTheme.riffGreen,
                       fontWeight: FontWeight.w600,
