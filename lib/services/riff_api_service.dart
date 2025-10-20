@@ -3,18 +3,20 @@ import 'dart:developer' as developer;
 import 'dart:html' as html;
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../models/client.dart';
 import '../models/account_metadata.dart';
 
 /// Service for interacting with the Riff API
 class RiffApiService {
-  // Environment configuration
-  static const bool _useLocalServer = true; // Set to true for local development
-
-  static const String _productionUrl = 'https://api.alphaedge.app';
-  static const String _localUrl = 'http://localhost:8080';
-
-  static String get baseUrl => _useLocalServer ? _localUrl : _productionUrl;
+  /// Get the base URL from environment configuration
+  static String get baseUrl {
+    final url = dotenv.env['RIFF_API_URL'];
+    if (url == null || url.isEmpty) {
+      throw Exception('RIFF_API_URL not found in environment configuration');
+    }
+    return url;
+  }
 
   /// Get the current authenticated user's information from /riff/v1/me
   /// If the user doesn't exist in the database, they will be created with status NEW_USER
@@ -66,7 +68,7 @@ class RiffApiService {
 
       // Enhanced error logging
       if (e.toString().contains('XMLHttpRequest') || e.toString().contains('ClientException')) {
-        throw Exception('CORS/Network Error: The API server at $url needs to allow requests from your web app domain. Error: $e');
+        throw Exception('Error: $e');
       }
       rethrow;
     }
@@ -125,13 +127,13 @@ class RiffApiService {
 
       // Enhanced error logging
       if (e.toString().contains('XMLHttpRequest') || e.toString().contains('ClientException')) {
-        throw Exception('CORS/Network Error: The API server at $url needs to allow requests from your web app domain. Error: $e');
+        throw Exception('Error: $e');
       }
       rethrow;
     }
   }
 
-  /// Get account metadata from /riff/v1/account-meta-data
+  /// Get account metadata from /riff/v1/account-description
   Future<List<AccountMetadata>> getAccountMetadata() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
@@ -143,7 +145,7 @@ class RiffApiService {
       throw Exception('Failed to get authentication token');
     }
 
-    final url = '$baseUrl/riff/v1/account-meta-data';
+    final url = '$baseUrl/riff/v1/account-description';
     developer.log('Fetching account metadata from: $url', name: 'RiffApiService.getAccountMetadata');
 
     try {
@@ -180,7 +182,7 @@ class RiffApiService {
 
       // Enhanced error logging
       if (e.toString().contains('XMLHttpRequest') || e.toString().contains('ClientException')) {
-        throw Exception('CORS/Network Error: The API server at $url needs to allow requests from your web app domain. Error: $e');
+        throw Exception('Error: $e');
       }
       rethrow;
     }

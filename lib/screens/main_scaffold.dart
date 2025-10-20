@@ -126,6 +126,7 @@ class _MainScaffoldState extends State<MainScaffold> {
                   setState(() {
                     _currentIndex = index;
                     _showPortfolioDetail = false;
+                    _showProfilePage = false;
                   });
                 },
                 type: BottomNavigationBarType.fixed,

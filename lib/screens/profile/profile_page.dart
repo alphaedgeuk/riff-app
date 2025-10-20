@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../config/app_theme.dart';
 import '../../widgets/profile/profile_photo_upload_widget.dart';
@@ -46,6 +47,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
   Client? _clientData;
   bool _isLoading = true;
   String? _errorMessage;
+  String? _authToken;
 
   @override
   void initState() {
@@ -60,9 +62,13 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
     });
 
     try {
+      final user = FirebaseAuth.instance.currentUser;
       final client = await _apiService.getMe();
+      final token = user != null ? await user.getIdToken() : null;
+
       setState(() {
         _clientData = client;
+        _authToken = token;
         _isLoading = false;
       });
     } catch (e) {
@@ -394,6 +400,75 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
               ),
             ),
             const SizedBox(height: 32),
+
+            // Developer Tools section
+            Text(
+              'Developer Tools',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 20),
+
+            SizedBox(
+              width: double.infinity,
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppTheme.backgroundGray,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Authorization Token',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.textGray,
+                            fontSize: 13,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.copy, size: 18),
+                          onPressed: _authToken != null ? _copyTokenToClipboard : null,
+                          tooltip: 'Copy token to clipboard',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (_authToken != null)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: SelectableText(
+                          _authToken!,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                          ),
+                          maxLines: 3,
+                        ),
+                      )
+                    else
+                      Text(
+                        'Token not available',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textGray,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 32),
           ],
 
           // Sign out button
@@ -441,5 +516,19 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
   String _formatTimestamp(int millisecondsSinceEpoch) {
     final date = DateTime.fromMillisecondsSinceEpoch(millisecondsSinceEpoch);
     return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _copyTokenToClipboard() async {
+    if (_authToken != null) {
+      await Clipboard.setData(ClipboardData(text: _authToken!));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Authorization token copied to clipboard'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 }

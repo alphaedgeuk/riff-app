@@ -261,10 +261,10 @@ class _BanksPageState extends State<BanksPage> {
             // Accounts Available Cards (Vertical Scroll)
             if (_accounts != null && _accounts!.isNotEmpty)
               SizedBox(
-                height: 240,
+                height: 180,
                 child: ListView.separated(
                   itemCount: _accounts!.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  separatorBuilder: (context, index) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final account = _accounts![index];
                     return _buildAccountCard(
@@ -308,49 +308,56 @@ class _BanksPageState extends State<BanksPage> {
     required AccountMetadata account,
   }) {
     return Container(
-      width: 280,
-      padding: const EdgeInsets.all(20),
+      width: 260,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: Colors.grey.shade200),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           // Bank name and account type
           Text(
             account.bankName,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
-              fontSize: 18,
+              fontSize: 16,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             account.accountName,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: AppTheme.textGray,
-              fontSize: 13,
+              fontSize: 12,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
           // Interest rates from bands
           ...account.interestRateBands.map((band) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 6),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  band.balanceRangeFormatted,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.textGray,
-                    fontSize: 12,
+                Flexible(
+                  child: Text(
+                    band.balanceRangeFormatted,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppTheme.textGray,
+                      fontSize: 11,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: AppTheme.riffGreen.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(6),
@@ -360,7 +367,7 @@ class _BanksPageState extends State<BanksPage> {
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppTheme.riffGreen,
                       fontWeight: FontWeight.w600,
-                      fontSize: 12,
+                      fontSize: 11,
                     ),
                   ),
                 ),

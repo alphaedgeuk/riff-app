@@ -1,19 +1,19 @@
 /// Model for interest rate band
 class InterestRateBand {
   final double minBalance;
-  final double maxBalance;
+  final double? maxBalance;
   final double interestRate;
 
   InterestRateBand({
     required this.minBalance,
-    required this.maxBalance,
+    this.maxBalance,
     required this.interestRate,
   });
 
   factory InterestRateBand.fromJson(Map<String, dynamic> json) {
     return InterestRateBand(
       minBalance: (json['minBalance'] as num).toDouble(),
-      maxBalance: (json['maxBalance'] as num).toDouble(),
+      maxBalance: json['maxBalance'] != null ? (json['maxBalance'] as num).toDouble() : null,
       interestRate: (json['interestRate'] as num).toDouble(),
     );
   }
@@ -26,10 +26,16 @@ class InterestRateBand {
     };
   }
 
-  /// Format the balance range as a string (e.g., "£0-£2,500")
+  /// Format the balance range as a string (e.g., "£0-£2.5K" or "£5K+")
   String get balanceRangeFormatted {
     final minFormatted = _formatCurrency(minBalance);
-    final maxFormatted = _formatCurrency(maxBalance);
+
+    // If no maxBalance, show as "£5K+"
+    if (maxBalance == null) {
+      return '$minFormatted+';
+    }
+
+    final maxFormatted = _formatCurrency(maxBalance!);
     return '$minFormatted-$maxFormatted';
   }
 

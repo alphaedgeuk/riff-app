@@ -1,11 +1,27 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../models/address.dart';
 
 /// Service for looking up UK addresses using Ideal Postcodes API
 class AddressLookupService {
-  static const String _apiKey = 'ak_mgmt4f3hdVZtP93HmDobhEFTQQguY';
-  static const String _baseUrl = 'https://api.ideal-postcodes.co.uk/v1';
+  /// Get the API key from environment configuration
+  static String get _apiKey {
+    final key = dotenv.env['IDEAL_POSTCODES_API_KEY'];
+    if (key == null || key.isEmpty) {
+      throw Exception('IDEAL_POSTCODES_API_KEY not found in environment configuration');
+    }
+    return key;
+  }
+
+  /// Get the base URL from environment configuration
+  static String get _baseUrl {
+    final url = dotenv.env['IDEAL_POSTCODES_API_URL'];
+    if (url == null || url.isEmpty) {
+      throw Exception('IDEAL_POSTCODES_API_URL not found in environment configuration');
+    }
+    return url;
+  }
 
   /// Looks up addresses for a given UK postcode
   /// Returns a list of addresses or throws an exception if the lookup fails

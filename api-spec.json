@@ -465,7 +465,7 @@
         }
       }
     },
-    "/riff/v1/account-meta-data": {
+    "/riff/v1/account-description": {
       "get": {
         "tags": ["Account Metadata"],
         "summary": "Get account metadata",
