@@ -3,20 +3,14 @@ import 'dart:developer' as developer;
 import 'dart:html' as html;
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import '../config/env_config.dart';
 import '../models/client.dart';
 import '../models/account_metadata.dart';
 
 /// Service for interacting with the Riff API
 class RiffApiService {
   /// Get the base URL from environment configuration
-  static String get baseUrl {
-    final url = dotenv.env['RIFF_API_URL'];
-    if (url == null || url.isEmpty) {
-      throw Exception('RIFF_API_URL not found in environment configuration');
-    }
-    return url;
-  }
+  static String get baseUrl => EnvConfig.riffApiUrl;
 
   /// Get the current authenticated user's information from /riff/v1/me
   /// If the user doesn't exist in the database, they will be created with status NEW_USER

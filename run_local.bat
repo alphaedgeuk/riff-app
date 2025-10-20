@@ -1,0 +1,1 @@
+flutter run --dart-define=RIFF_API_URL=http://localhost:8080 --dart-define=IDEAL_POSTCODES_API_URL=https://api.ideal-postcodes.co.uk/v1 --dart-define=IDEAL_POSTCODES_API_KEY=your_key -d chrome

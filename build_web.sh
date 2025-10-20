@@ -1,12 +1,25 @@
 #!/bin/bash
 echo "Building Flutter web app for production..."
-echo "Copying production environment configuration..."
+echo "Loading production environment configuration..."
 
-# Copy production environment file to .env for build
-cp .env.production .env
+# Read environment variables from .env.production and build dart-define flags
+DART_DEFINES=""
+while IFS='=' read -r key value; do
+  # Skip empty lines and comments
+  if [[ -z "$key" ]] || [[ "$key" == \#* ]]; then
+    continue
+  fi
 
-echo "Building app..."
-flutter build web --release --no-tree-shake-icons
+  # Remove leading/trailing whitespace
+  key=$(echo "$key" | xargs)
+  value=$(echo "$value" | xargs)
+
+  # Add to dart-define flags
+  DART_DEFINES="$DART_DEFINES --dart-define=$key=$value"
+done < .env.production
+
+echo "Building app with environment variables..."
+flutter build web --release --no-tree-shake-icons $DART_DEFINES
 
 echo ""
 echo "Build complete! Files are in build/web"
