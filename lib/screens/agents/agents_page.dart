@@ -2,6 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../config/app_theme.dart';
+import 'transaction_log_page.dart';
+import 'opportunity_detail_page.dart';
 
 class AgentsPage extends StatefulWidget {
   const AgentsPage({super.key});
@@ -63,6 +65,10 @@ class _AgentsPageState extends State<AgentsPage> {
 
           // Agent Settings Toggle
           _buildAgentSettingsToggle(context),
+          const SizedBox(height: 12),
+
+          // Transaction Log Button
+          _buildTransactionLogButton(context),
           const SizedBox(height: 24),
 
           // Agent Insight Banner
@@ -95,7 +101,7 @@ class _AgentsPageState extends State<AgentsPage> {
         Row(
           children: [
             Icon(
-              Icons.smart_toy,
+              Icons.psychology,
               color: AppTheme.primaryBlack,
               size: 28,
             ),
@@ -180,6 +186,49 @@ class _AgentsPageState extends State<AgentsPage> {
           size: 20,
         ),
       ],
+    );
+  }
+
+  Widget _buildTransactionLogButton(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const TransactionLogPage(),
+          ),
+        );
+      },
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.receipt_long,
+              color: AppTheme.textGray,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            'Transaction Log',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const Spacer(),
+          Icon(
+            Icons.chevron_right,
+            color: AppTheme.textGray,
+            size: 20,
+          ),
+        ],
+      ),
     );
   }
 
@@ -1211,7 +1260,7 @@ class _AgentsPageState extends State<AgentsPage> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () {
-                    // TODO: Dismiss action
+                    _showDismissDialog(context);
                   },
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1230,7 +1279,19 @@ class _AgentsPageState extends State<AgentsPage> {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () {
-                    // TODO: Accept action
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => OpportunityDetailPage(
+                          fromAccount: fromAccount,
+                          fromRate: fromRate,
+                          toAccount: toAccount,
+                          toRate: toRate,
+                          amount: amount,
+                          fromAccountNote: fromAccountNote,
+                        ),
+                      ),
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.riffGreen,
@@ -1248,6 +1309,38 @@ class _AgentsPageState extends State<AgentsPage> {
           ),
         ],
       ),
+    );
+  }
+
+  void _showDismissDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Dismiss Opportunity'),
+          content: const Text('What would you like to do with this suggestion?'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Remind me later',
+                style: TextStyle(color: AppTheme.textGray),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Don\'t suggest again',
+                style: TextStyle(color: AppTheme.riffGreen),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

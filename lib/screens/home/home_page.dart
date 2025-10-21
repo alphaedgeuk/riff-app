@@ -118,7 +118,7 @@ class HomePageContent extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  Icons.smart_toy,
+                  Icons.psychology,
                   color: AppTheme.primaryBlack,
                   size: 24,
                 ),
