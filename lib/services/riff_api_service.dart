@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../config/env_config.dart';
 import '../models/client.dart';
 import '../models/account_metadata.dart';
+import '../models/account.dart';
+import '../models/news.dart';
 
 /// Service for interacting with the Riff API
 class RiffApiService {
@@ -127,6 +129,61 @@ class RiffApiService {
     }
   }
 
+  /// Get user's accounts from /riff/v1/accounts
+  Future<List<Account>> getAccounts() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw Exception('User not authenticated');
+    }
+
+    final token = await user.getIdToken();
+    if (token == null) {
+      throw Exception('Failed to get authentication token');
+    }
+
+    final url = '$baseUrl/riff/v1/accounts';
+    developer.log('Fetching user accounts from: $url', name: 'RiffApiService.getAccounts');
+
+    try {
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      developer.log('Response status: ${response.statusCode}', name: 'RiffApiService.getAccounts');
+      developer.log('Response body: ${response.body}', name: 'RiffApiService.getAccounts');
+
+      if (response.statusCode == 200) {
+        final jsonData = json.decode(response.body) as List<dynamic>;
+        return jsonData
+            .map((item) => Account.fromJson(item as Map<String, dynamic>))
+            .toList();
+      } else {
+        final errorMsg = 'Failed to get user accounts: ${response.statusCode} ${response.body}';
+        developer.log(errorMsg, name: 'RiffApiService.getAccounts', error: errorMsg);
+        throw Exception(errorMsg);
+      }
+    } catch (e, stackTrace) {
+      // Log the exception with full details
+      developer.log(
+        'Exception in getAccounts - URL: $url, Error: $e',
+        name: 'RiffApiService.getAccounts',
+        error: e,
+        stackTrace: stackTrace,
+      );
+
+      // Enhanced error logging
+      if (e.toString().contains('XMLHttpRequest') || e.toString().contains('ClientException')) {
+        throw Exception('Error: $e');
+      }
+      rethrow;
+    }
+  }
+
   /// Get account metadata from /riff/v1/account-description
   Future<List<AccountMetadata>> getAccountMetadata() async {
     final user = FirebaseAuth.instance.currentUser;
@@ -170,6 +227,61 @@ class RiffApiService {
       developer.log(
         'Exception in getAccountMetadata - URL: $url, Error: $e',
         name: 'RiffApiService.getAccountMetadata',
+        error: e,
+        stackTrace: stackTrace,
+      );
+
+      // Enhanced error logging
+      if (e.toString().contains('XMLHttpRequest') || e.toString().contains('ClientException')) {
+        throw Exception('Error: $e');
+      }
+      rethrow;
+    }
+  }
+
+  /// Get news items from /riff/v1/news
+  Future<List<News>> getNews() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw Exception('User not authenticated');
+    }
+
+    final token = await user.getIdToken();
+    if (token == null) {
+      throw Exception('Failed to get authentication token');
+    }
+
+    final url = '$baseUrl/riff/v1/news';
+    developer.log('Fetching news from: $url', name: 'RiffApiService.getNews');
+
+    try {
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      developer.log('Response status: ${response.statusCode}', name: 'RiffApiService.getNews');
+      developer.log('Response body: ${response.body}', name: 'RiffApiService.getNews');
+
+      if (response.statusCode == 200) {
+        final jsonData = json.decode(response.body) as List<dynamic>;
+        return jsonData
+            .map((item) => News.fromJson(item as Map<String, dynamic>))
+            .toList();
+      } else {
+        final errorMsg = 'Failed to get news: ${response.statusCode} ${response.body}';
+        developer.log(errorMsg, name: 'RiffApiService.getNews', error: errorMsg);
+        throw Exception(errorMsg);
+      }
+    } catch (e, stackTrace) {
+      // Log the exception with full details
+      developer.log(
+        'Exception in getNews - URL: $url, Error: $e',
+        name: 'RiffApiService.getNews',
         error: e,
         stackTrace: stackTrace,
       );

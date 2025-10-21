@@ -20,20 +20,44 @@
       "description": "Test endpoints"
     },
     {
-      "name": "Admin",
-      "description": "Admin endpoints for user management"
+      "name": "User - Profile",
+      "description": "User profile and information endpoints"
+    },
+    {
+      "name": "User - Accounts",
+      "description": "User's own bank account endpoints"
+    },
+    {
+      "name": "Admin - User Management",
+      "description": "Admin endpoints for managing users and permissions"
+    },
+    {
+      "name": "Admin - Accounts",
+      "description": "Admin endpoints for managing user accounts"
+    },
+    {
+      "name": "Admin - Testing",
+      "description": "Admin test endpoints"
+    },
+    {
+      "name": "Admin - News",
+      "description": "Admin endpoints for managing news items"
+    },
+    {
+      "name": "Account Metadata",
+      "description": "Bank account metadata endpoints (available to all authenticated users)"
+    },
+    {
+      "name": "News",
+      "description": "News information endpoints (available to all authenticated users)"
+    },
+    {
+      "name": "User - Agent",
+      "description": "Agent AI assistant endpoints - personalized recommendations and stats"
     },
     {
       "name": "Bootstrap",
       "description": "Bootstrap endpoints - DISABLE IN PRODUCTION"
-    },
-    {
-      "name": "User",
-      "description": "User self-service endpoints"
-    },
-    {
-      "name": "Account Metadata",
-      "description": "Bank account metadata endpoints"
     }
   ],
   "paths": {
@@ -75,7 +99,7 @@
     },
     "/riff/v1/admin/users/{uid}/claims": {
       "post": {
-        "tags": ["Admin"],
+        "tags": ["Admin - User Management"],
         "summary": "Set custom claims for a user",
         "description": "Add role-based permissions to a user - requires admin role",
         "operationId": "setCustomClaims",
@@ -156,7 +180,7 @@
         }
       },
       "get": {
-        "tags": ["Admin"],
+        "tags": ["Admin - User Management"],
         "summary": "Get custom claims for a user",
         "description": "Retrieve role-based permissions for a user - requires admin role",
         "operationId": "getCustomClaims",
@@ -213,7 +237,7 @@
     },
     "/riff/v1/admin/clients/{clientId}": {
       "get": {
-        "tags": ["Admin"],
+        "tags": ["Admin - User Management"],
         "summary": "Get client information (Admin)",
         "description": "Retrieve any user's client details from MongoDB - requires admin role",
         "operationId": "adminGetClient",
@@ -278,9 +302,311 @@
         }
       }
     },
+    "/riff/v1/admin/accounts/{uid}": {
+      "get": {
+        "tags": ["Admin - Accounts"],
+        "summary": "Get user accounts (Admin)",
+        "description": "Retrieve all bank accounts for a specific user - requires admin role",
+        "operationId": "adminGetUserAccounts",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "description": "Firebase user ID to retrieve accounts for",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "abc123def456"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accounts retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Admin - Accounts"],
+        "summary": "Create account for user (Admin)",
+        "description": "Create a new bank account for a specific user - requires admin role",
+        "operationId": "adminCreateAccount",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "description": "Firebase user ID to create account for",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "abc123def456"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Account creation details",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Invalid account metadata ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/admin/accounts/{uid}/{accountId}": {
+      "put": {
+        "tags": ["Admin - Accounts"],
+        "summary": "Update user account (Admin)",
+        "description": "Update a specific bank account for a user - requires admin role",
+        "operationId": "adminUpdateAccount",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "description": "Firebase user ID who owns the account",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "abc123def456"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "path",
+            "description": "Account ID to update",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "64abc123def456789"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Account update details",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Account updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Invalid update data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found or does not belong to user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Admin - Accounts"],
+        "summary": "Delete user account (Admin)",
+        "description": "Delete a specific bank account for a user - requires admin role",
+        "operationId": "adminDeleteAccount",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "description": "Firebase user ID who owns the account",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "abc123def456"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "path",
+            "description": "Account ID to delete",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "64abc123def456789"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Account deleted successfully"
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found or does not belong to user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/riff/v1/admin/test": {
       "get": {
-        "tags": ["Admin"],
+        "tags": ["Admin - Testing"],
         "summary": "Admin test endpoint",
         "description": "Returns a test message - admin access only",
         "operationId": "adminTest",
@@ -326,7 +652,7 @@
     },
     "/riff/v1/me": {
       "get": {
-        "tags": ["User"],
+        "tags": ["User - Profile"],
         "summary": "Get current user information",
         "description": "Retrieve authenticated user's details from MongoDB, create if not exists with status NEW_USER",
         "operationId": "getMe",
@@ -359,7 +685,7 @@
         }
       },
       "put": {
-        "tags": ["User"],
+        "tags": ["User - Profile"],
         "summary": "Update current user profile",
         "description": "Update authenticated user's profile information",
         "operationId": "updateMe",
@@ -492,6 +818,329 @@
           },
           "401": {
             "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/accounts": {
+      "get": {
+        "tags": ["User - Accounts"],
+        "summary": "Get user's bank accounts",
+        "description": "Retrieve all bank accounts belonging to the authenticated user",
+        "operationId": "getMyAccounts",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accounts retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/agent": {
+      "get": {
+        "tags": ["User - Agent"],
+        "summary": "Get agent data",
+        "description": "Retrieve AI agent statistics and account transfer suggestions for the authenticated user",
+        "operationId": "getAgent",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agent data retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/news": {
+      "get": {
+        "tags": ["News"],
+        "summary": "Get news items",
+        "description": "Retrieve all news items for display in the app",
+        "operationId": "getNews",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "News items retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NewsResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/admin/news": {
+      "post": {
+        "tags": ["Admin - News"],
+        "summary": "Create news item",
+        "description": "Create a new news item - requires admin role",
+        "operationId": "createNews",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "News item details",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNewsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "News item created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Invalid news data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/riff/v1/admin/news/{id}": {
+      "put": {
+        "tags": ["Admin - News"],
+        "summary": "Update news item",
+        "description": "Update a news item by ID - requires admin role",
+        "operationId": "updateNews",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "News item ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "64abc123def456789"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "News item update details",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNewsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "News item updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Invalid news data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "News item not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Admin - News"],
+        "summary": "Delete news item",
+        "description": "Delete a news item by ID - requires admin role",
+        "operationId": "deleteNews",
+        "security": [
+          {
+            "firebaseAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "News item ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "64abc123def456789"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "News item deleted successfully"
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing Firebase token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - User does not have admin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "News item not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -774,6 +1423,332 @@
             "format": "decimal",
             "description": "Interest rate percentage for this band",
             "example": 5.1
+          }
+        }
+      },
+      "AccountResponse": {
+        "type": "object",
+        "description": "User account response with metadata reference and full metadata details",
+        "required": ["id", "userId", "accountMetadataId", "balance", "transactions"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Account unique identifier",
+            "example": "64abc123def456789"
+          },
+          "userId": {
+            "type": "string",
+            "description": "User ID (Firebase UID) who owns this account",
+            "example": "abc123def456"
+          },
+          "accountMetadataId": {
+            "type": "string",
+            "description": "Reference to account metadata (bank/account type)",
+            "example": "64xyz789abc123456"
+          },
+          "accountMetadata": {
+            "description": "Full account metadata details (bank/account type information)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountMetadataResponse"
+              }
+            ],
+            "nullable": true
+          },
+          "balance": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Current account balance",
+            "example": 1500.50
+          },
+          "transactions": {
+            "type": "array",
+            "description": "List of transactions for this account",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Account creation timestamp"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update timestamp"
+          }
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "description": "Bank account transaction",
+        "properties": {
+          "transactionDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Transaction date and time"
+          },
+          "description": {
+            "type": "string",
+            "description": "Transaction description",
+            "example": "Payment to John Doe"
+          },
+          "amount": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Transaction amount (positive for credits, negative for debits)",
+            "example": 150.00
+          },
+          "balanceAfter": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Balance after this transaction",
+            "example": 1250.00
+          },
+          "category": {
+            "type": "string",
+            "description": "Transaction category",
+            "example": "TRANSFER"
+          }
+        }
+      },
+      "CreateAccountRequest": {
+        "type": "object",
+        "description": "Request to create a new account for a user",
+        "required": ["accountMetadataId"],
+        "properties": {
+          "accountMetadataId": {
+            "type": "string",
+            "description": "Reference to account metadata (bank/account type)",
+            "example": "64xyz789abc123456"
+          },
+          "balance": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Initial account balance",
+            "example": 1500.50,
+            "nullable": true
+          },
+          "transactions": {
+            "type": "array",
+            "description": "Initial transactions for the account",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "UpdateAccountRequest": {
+        "type": "object",
+        "description": "Request to update account details",
+        "properties": {
+          "balance": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Updated account balance",
+            "example": 2500.75,
+            "minimum": 0,
+            "nullable": true
+          },
+          "transactions": {
+            "type": "array",
+            "description": "Updated transactions list",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "NewsResponse": {
+        "type": "object",
+        "description": "News item response",
+        "required": ["id", "headline", "category", "timestamp", "source", "link", "isTop"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "News item unique identifier",
+            "example": "64abc123def456789"
+          },
+          "headline": {
+            "type": "string",
+            "description": "News headline",
+            "example": "Bank of England raises interest rates to 5.25%"
+          },
+          "category": {
+            "type": "string",
+            "description": "News category",
+            "example": "Finance"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "News publication timestamp",
+            "example": "2025-10-19T10:00:00Z"
+          },
+          "source": {
+            "type": "string",
+            "description": "News source",
+            "example": "BBC News"
+          },
+          "link": {
+            "type": "string",
+            "format": "uri",
+            "description": "Link to full news article",
+            "example": "https://www.bbc.co.uk/news/business-12345678"
+          },
+          "isTop": {
+            "type": "boolean",
+            "description": "Whether this is a top/important news item",
+            "example": false
+          }
+        }
+      },
+      "CreateNewsRequest": {
+        "type": "object",
+        "description": "Request to create a new news item",
+        "required": ["headline", "category", "timestamp", "source", "link"],
+        "properties": {
+          "headline": {
+            "type": "string",
+            "description": "News headline",
+            "example": "Bank of England raises interest rates to 5.25%"
+          },
+          "category": {
+            "type": "string",
+            "description": "News category",
+            "example": "Finance"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "News publication timestamp",
+            "example": "2025-10-19T10:00:00Z"
+          },
+          "source": {
+            "type": "string",
+            "description": "News source",
+            "example": "BBC News"
+          },
+          "link": {
+            "type": "string",
+            "format": "uri",
+            "description": "Link to full news article",
+            "example": "https://www.bbc.co.uk/news/business-12345678"
+          },
+          "isTop": {
+            "type": "boolean",
+            "description": "Whether this is a top/important news item (defaults to false if not provided)",
+            "example": false,
+            "nullable": true
+          }
+        }
+      },
+      "UpdateNewsRequest": {
+        "type": "object",
+        "description": "Request to update a news item (all fields optional)",
+        "properties": {
+          "headline": {
+            "type": "string",
+            "description": "News headline",
+            "example": "Bank of England raises interest rates to 5.25%",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "description": "News category",
+            "example": "Finance",
+            "nullable": true
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "News publication timestamp",
+            "example": "2025-10-19T10:00:00Z",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "description": "News source",
+            "example": "BBC News",
+            "nullable": true
+          },
+          "link": {
+            "type": "string",
+            "format": "uri",
+            "description": "Link to full news article",
+            "example": "https://www.bbc.co.uk/news/business-12345678",
+            "nullable": true
+          },
+          "isTop": {
+            "type": "boolean",
+            "description": "Whether this is a top/important news item",
+            "example": false,
+            "nullable": true
+          }
+        }
+      },
+      "AgentResponse": {
+        "type": "object",
+        "description": "Agent data response containing stats and suggestions",
+        "required": ["stats", "suggestions"],
+        "properties": {
+          "stats": {
+            "$ref": "#/components/schemas/AgentStats"
+          },
+          "suggestions": {
+            "type": "array",
+            "description": "List of account transfer suggestions",
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            }
+          }
+        }
+      },
+      "AgentStats": {
+        "type": "object",
+        "description": "Agent statistics tracking user performance",
+        "properties": {
+          "earningBoost": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Earning boost as a percentage",
+            "example": 15.5
+          },
+          "smartMoves": {
+            "type": "integer",
+            "description": "Number of smart moves made",
+            "example": 12
+          },
+          "growth": {
+            "type": "number",
+            "format": "decimal",
+            "description": "Total growth in monetary value",
+            "example": 1250.75
+          }
+        }
+      },
+      "Suggestion": {
+        "type": "object",
+        "description": "Account transfer suggestion",
+        "properties": {
+          "fromAccountDescriptionId": {
+            "type": "string",
+            "description": "Account description ID to transfer from",
+            "example": "64abc123def456789"
+          },
+          "toAccountDescriptionId": {
+            "type": "string",
+            "description": "Account description ID to transfer to",
+            "example": "64xyz789abc123456"
+          },
+          "suggestionStatus": {
+            "type": "string",
+            "description": "Status of the suggestion",
+            "enum": ["PROPOSED", "REJECTED", "ACCEPTED"],
+            "example": "PROPOSED"
           }
         }
       },

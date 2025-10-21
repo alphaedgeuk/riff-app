@@ -1,8 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_theme.dart';
 import '../../services/riff_api_service.dart';
 import '../../models/account_metadata.dart';
+import '../../models/account.dart';
+import '../../models/news.dart';
+import '../account_description/account_description_page.dart';
 
 class BanksPage extends StatefulWidget {
   const BanksPage({super.key});
@@ -13,32 +17,80 @@ class BanksPage extends StatefulWidget {
 
 class _BanksPageState extends State<BanksPage> {
   final RiffApiService _apiService = RiffApiService();
-  List<AccountMetadata>? _accounts;
-  bool _isLoading = true;
-  String? _errorMessage;
+  List<Account>? _userAccounts;
+  List<AccountMetadata>? _marketAccounts;
+  List<News>? _news;
+  bool _isLoadingUserAccounts = true;
+  bool _isLoadingMarketAccounts = true;
+  bool _isLoadingNews = true;
+  String? _userAccountsErrorMessage;
+  String? _marketAccountsErrorMessage;
+  String? _newsErrorMessage;
 
   @override
   void initState() {
     super.initState();
-    _loadAccountMetadata();
+    _loadUserAccounts();
+    _loadMarketAccounts();
+    _loadNews();
   }
 
-  Future<void> _loadAccountMetadata() async {
+  Future<void> _loadUserAccounts() async {
     setState(() {
-      _isLoading = true;
-      _errorMessage = null;
+      _isLoadingUserAccounts = true;
+      _userAccountsErrorMessage = null;
+    });
+
+    try {
+      final accounts = await _apiService.getAccounts();
+      setState(() {
+        _userAccounts = accounts;
+        _isLoadingUserAccounts = false;
+      });
+    } catch (e) {
+      setState(() {
+        _userAccountsErrorMessage = e.toString();
+        _isLoadingUserAccounts = false;
+      });
+    }
+  }
+
+  Future<void> _loadMarketAccounts() async {
+    setState(() {
+      _isLoadingMarketAccounts = true;
+      _marketAccountsErrorMessage = null;
     });
 
     try {
       final accounts = await _apiService.getAccountMetadata();
       setState(() {
-        _accounts = accounts;
-        _isLoading = false;
+        _marketAccounts = accounts;
+        _isLoadingMarketAccounts = false;
       });
     } catch (e) {
       setState(() {
-        _errorMessage = e.toString();
-        _isLoading = false;
+        _marketAccountsErrorMessage = e.toString();
+        _isLoadingMarketAccounts = false;
+      });
+    }
+  }
+
+  Future<void> _loadNews() async {
+    setState(() {
+      _isLoadingNews = true;
+      _newsErrorMessage = null;
+    });
+
+    try {
+      final news = await _apiService.getNews();
+      setState(() {
+        _news = news;
+        _isLoadingNews = false;
+      });
+    } catch (e) {
+      setState(() {
+        _newsErrorMessage = e.toString();
+        _isLoadingNews = false;
       });
     }
   }
@@ -74,152 +126,77 @@ class _BanksPageState extends State<BanksPage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Top Stories Section
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: Colors.grey.shade200),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Top',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 280,
-                    child: ListView(
-                      children: [
-                        _buildNewsItem(
-                          context,
-                          headline: 'Bank of England holds interest rates at 4.5%',
-                          source: 'Financial Times',
-                          timeAgo: '2 hours ago',
-                          category: 'Rates',
-                        ),
-                        const SizedBox(height: 12),
-                        _buildNewsItem(
-                          context,
-                          headline: 'Nationwide launches new 5.2% easy access savings account',
-                          source: 'MoneySavingExpert',
-                          timeAgo: '5 hours ago',
-                          category: 'Savings',
-                        ),
-                        const SizedBox(height: 12),
-                        _buildNewsItem(
-                          context,
-                          headline: 'New ISA rules announced for 2025 tax year',
-                          source: 'Gov.uk',
-                          timeAgo: '1 day ago',
-                          category: 'ISAs',
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Recent Stories Section
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: Colors.grey.shade200),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Recent',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 280,
-                    child: ListView(
-                      children: [
-                        _buildNewsItem(
-                          context,
-                          headline: 'HSBC increases fixed rate bond to 4.8% AER',
-                          source: 'This is Money',
-                          timeAgo: '1 day ago',
-                          category: 'Bonds',
-                        ),
-                        const SizedBox(height: 12),
-                        _buildNewsItem(
-                          context,
-                          headline: 'Inflation falls to 2.1%, lowest in three years',
-                          source: 'BBC News',
-                          timeAgo: '2 days ago',
-                          category: 'Economy',
-                        ),
-                        const SizedBox(height: 12),
-                        _buildNewsItem(
-                          context,
-                          headline: 'Best savings rates comparison: Top 10 accounts this week',
-                          source: 'Which?',
-                          timeAgo: '3 days ago',
-                          category: 'Savings',
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // Accounts Available Header
-            Row(
-              children: [
-                Icon(
-                  Icons.credit_card,
-                  color: AppTheme.primaryBlack,
-                  size: 24,
-                ),
                 const SizedBox(width: 12),
-                Text(
-                  'Accounts',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                if (_isLoading)
+                if (_isLoadingNews)
                   const SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                if (!_isLoading && !(_errorMessage != null))
+                if (!_isLoadingNews && !(_newsErrorMessage != null))
                   IconButton(
                     icon: const Icon(Icons.refresh, size: 20),
-                    onPressed: _loadAccountMetadata,
+                    onPressed: _loadNews,
                     tooltip: 'Refresh',
                   ),
               ],
             ),
             const SizedBox(height: 16),
 
-            // Error message
-            if (_errorMessage != null && !_isLoading)
+            // Top Stories Section
+            _buildNewsSection(
+              context,
+              title: 'Top',
+              news: _news?.where((n) => n.isTop).toList(),
+              isLoading: _isLoadingNews,
+              errorMessage: _newsErrorMessage,
+            ),
+            const SizedBox(height: 16),
+
+            // Recent Stories Section
+            _buildNewsSection(
+              context,
+              title: 'Recent',
+              news: _news?.where((n) => !n.isTop).toList(),
+              isLoading: _isLoadingNews,
+              errorMessage: _newsErrorMessage,
+            ),
+            const SizedBox(height: 32),
+
+            // Your Accounts Header
+            Row(
+              children: [
+                Icon(
+                  Icons.account_balance_wallet,
+                  color: AppTheme.primaryBlack,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Your Accounts',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                if (_isLoadingUserAccounts)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                if (!_isLoadingUserAccounts && !(_userAccountsErrorMessage != null))
+                  IconButton(
+                    icon: const Icon(Icons.refresh, size: 20),
+                    onPressed: _loadUserAccounts,
+                    tooltip: 'Refresh',
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Error message for user accounts
+            if (_userAccountsErrorMessage != null && !_isLoadingUserAccounts)
               Container(
                 padding: const EdgeInsets.all(16),
                 margin: const EdgeInsets.only(bottom: 20),
@@ -237,7 +214,7 @@ class _BanksPageState extends State<BanksPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Failed to load account metadata',
+                            'Failed to load your accounts',
                             style: TextStyle(
                               color: Colors.red.shade700,
                               fontWeight: FontWeight.w600,
@@ -245,7 +222,7 @@ class _BanksPageState extends State<BanksPage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            _errorMessage!,
+                            _userAccountsErrorMessage!,
                             style: TextStyle(
                               color: Colors.red.shade700,
                               fontSize: 12,
@@ -258,16 +235,16 @@ class _BanksPageState extends State<BanksPage> {
                 ),
               ),
 
-            // Accounts Available Cards (Vertical Scroll)
-            if (_accounts != null && _accounts!.isNotEmpty)
+            // User Accounts Cards
+            if (_userAccounts != null && _userAccounts!.isNotEmpty)
               SizedBox(
                 height: 180,
                 child: ListView.separated(
-                  itemCount: _accounts!.length,
+                  itemCount: _userAccounts!.length,
                   separatorBuilder: (context, index) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
-                    final account = _accounts![index];
-                    return _buildAccountCard(
+                    final account = _userAccounts![index];
+                    return _buildUserAccountCard(
                       context,
                       account: account,
                     );
@@ -275,8 +252,8 @@ class _BanksPageState extends State<BanksPage> {
                 ),
               ),
 
-            // Show loading indicator
-            if (_isLoading)
+            // Show loading indicator for user accounts
+            if (_isLoadingUserAccounts)
               const Center(
                 child: Padding(
                   padding: EdgeInsets.all(40.0),
@@ -284,8 +261,122 @@ class _BanksPageState extends State<BanksPage> {
                 ),
               ),
 
-            // Show empty state
-            if (!_isLoading && _accounts != null && _accounts!.isEmpty && _errorMessage == null)
+            // Show empty state for user accounts
+            if (!_isLoadingUserAccounts && _userAccounts != null && _userAccounts!.isEmpty && _userAccountsErrorMessage == null)
+              Container(
+                padding: const EdgeInsets.all(40),
+                child: Center(
+                  child: Text(
+                    'No accounts yet',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.textGray,
+                    ),
+                  ),
+                ),
+              ),
+
+            const SizedBox(height: 32),
+
+            // Wider Market Header
+            Row(
+              children: [
+                Icon(
+                  Icons.credit_card,
+                  color: AppTheme.primaryBlack,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Wider Market',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                if (_isLoadingMarketAccounts)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                if (!_isLoadingMarketAccounts && !(_marketAccountsErrorMessage != null))
+                  IconButton(
+                    icon: const Icon(Icons.refresh, size: 20),
+                    onPressed: _loadMarketAccounts,
+                    tooltip: 'Refresh',
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Error message for market accounts
+            if (_marketAccountsErrorMessage != null && !_isLoadingMarketAccounts)
+              Container(
+                padding: const EdgeInsets.all(16),
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, color: Colors.red.shade700),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Failed to load market accounts',
+                            style: TextStyle(
+                              color: Colors.red.shade700,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _marketAccountsErrorMessage!,
+                            style: TextStyle(
+                              color: Colors.red.shade700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+            // Market Accounts Cards
+            if (_marketAccounts != null && _marketAccounts!.isNotEmpty)
+              SizedBox(
+                height: 180,
+                child: ListView.separated(
+                  itemCount: _marketAccounts!.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final account = _marketAccounts![index];
+                    return _buildMarketAccountCard(
+                      context,
+                      account: account,
+                    );
+                  },
+                ),
+              ),
+
+            // Show loading indicator for market accounts
+            if (_isLoadingMarketAccounts)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40.0),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+
+            // Show empty state for market accounts
+            if (!_isLoadingMarketAccounts && _marketAccounts != null && _marketAccounts!.isEmpty && _marketAccountsErrorMessage == null)
               Container(
                 padding: const EdgeInsets.all(40),
                 child: Center(
@@ -303,19 +394,115 @@ class _BanksPageState extends State<BanksPage> {
     );
   }
 
-  Widget _buildAccountCard(
+  Widget _buildUserAccountCard(
+    BuildContext context, {
+    required Account account,
+  }) {
+    final metadata = account.accountMetadata;
+
+    return GestureDetector(
+      onTap: () {
+        if (metadata != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => AccountDescriptionPage(
+                accountMetadata: metadata,
+              ),
+            ),
+          );
+        }
+      },
+      child: Container(
+        width: 260,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: Colors.grey.shade200),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Bank name and account type
+          Text(
+            metadata?.bankName ?? 'Unknown Bank',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            metadata?.accountName ?? 'Unknown Account',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppTheme.textGray,
+              fontSize: 12,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 12),
+
+          // Balance
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Balance',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppTheme.textGray,
+                  fontSize: 11,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppTheme.riffGreen.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  account.balanceFormatted,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.riffGreen,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMarketAccountCard(
     BuildContext context, {
     required AccountMetadata account,
   }) {
-    return Container(
-      width: 260,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: Colors.grey.shade200),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => AccountDescriptionPage(
+              accountMetadata: account,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        width: 260,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: Colors.grey.shade200),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -375,20 +562,121 @@ class _BanksPageState extends State<BanksPage> {
             ),
           )),
         ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNewsSection(
+    BuildContext context, {
+    required String title,
+    required List<News>? news,
+    required bool isLoading,
+    required String? errorMessage,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Loading state
+          if (isLoading)
+            const SizedBox(
+              height: 280,
+              child: Center(
+                child: CircularProgressIndicator(),
+              ),
+            ),
+
+          // Error state
+          if (!isLoading && errorMessage != null)
+            SizedBox(
+              height: 280,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.error_outline, color: Colors.red.shade700, size: 32),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Failed to load news',
+                        style: TextStyle(
+                          color: Colors.red.shade700,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        errorMessage,
+                        style: TextStyle(
+                          color: Colors.red.shade700,
+                          fontSize: 12,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+          // Empty state
+          if (!isLoading && errorMessage == null && (news == null || news.isEmpty))
+            SizedBox(
+              height: 280,
+              child: Center(
+                child: Text(
+                  'No news available',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppTheme.textGray,
+                  ),
+                ),
+              ),
+            ),
+
+          // News items
+          if (!isLoading && errorMessage == null && news != null && news.isNotEmpty)
+            SizedBox(
+              height: 280,
+              child: ListView.separated(
+                itemCount: news.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  return _buildNewsItem(context, news: news[index]);
+                },
+              ),
+            ),
+        ],
       ),
     );
   }
 
   Widget _buildNewsItem(
     BuildContext context, {
-    required String headline,
-    required String source,
-    required String timeAgo,
-    required String category,
+    required News news,
   }) {
     return GestureDetector(
-      onTap: () {
-        // TODO: Open news article
+      onTap: () async {
+        final url = Uri.parse(news.link);
+        if (await canLaunchUrl(url)) {
+          await launchUrl(url, mode: LaunchMode.externalApplication);
+        }
       },
       child: Stack(
         clipBehavior: Clip.none,
@@ -411,7 +699,7 @@ class _BanksPageState extends State<BanksPage> {
               children: [
                 // Headline
                 Text(
-                  headline,
+                  news.headline,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -425,7 +713,7 @@ class _BanksPageState extends State<BanksPage> {
                 Row(
                   children: [
                     Text(
-                      source,
+                      news.source,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppTheme.textGray,
                         fontSize: 12,
@@ -439,7 +727,7 @@ class _BanksPageState extends State<BanksPage> {
                       ),
                     ),
                     Text(
-                      timeAgo,
+                      news.timeAgo,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppTheme.textGray,
                         fontSize: 12,
@@ -468,7 +756,7 @@ class _BanksPageState extends State<BanksPage> {
                 ],
               ),
               child: Text(
-                category,
+                news.category,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
