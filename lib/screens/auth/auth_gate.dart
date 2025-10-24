@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide EmailAuthProvider;
 import 'package:firebase_ui_auth/firebase_ui_auth.dart' hide EmailVerificationScreen;
 import '../../config/firebase_config.dart';
+import '../../services/user_data_provider.dart';
 import 'email_verification_screen.dart';
 import '../home/home_page.dart';
 
@@ -17,6 +18,19 @@ class _AuthGateState extends State<AuthGate> {
   void initState() {
     super.initState();
     _setDefaultPhotoIfNeeded();
+    _loadUserDataIfAuthenticated();
+  }
+
+  Future<void> _loadUserDataIfAuthenticated() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null && user.emailVerified) {
+      try {
+        await UserDataProvider().loadUserData();
+        print('✓ User data loaded on app start');
+      } catch (e) {
+        print('✗ Error loading user data on app start: $e');
+      }
+    }
   }
 
   Future<void> _setDefaultPhotoIfNeeded() async {
@@ -52,6 +66,15 @@ class _AuthGateState extends State<AuthGate> {
                   print('========================================');
                 } catch (e) {
                   print('Error getting ID token: $e');
+                }
+
+                // Load user data immediately after sign-in
+                // This creates a record on the backend database
+                try {
+                  await UserDataProvider().loadUserData();
+                  print('✓ User data loaded on sign-in');
+                } catch (e) {
+                  print('✗ Error loading user data on sign-in: $e');
                 }
               }),
               AuthStateChangeAction<UserCreated>((context, state) async {

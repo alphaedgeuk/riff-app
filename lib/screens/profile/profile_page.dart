@@ -5,6 +5,7 @@ import '../../config/app_theme.dart';
 import '../../widgets/profile/profile_photo_upload_widget.dart';
 import '../../widgets/profile/profile_name_widget.dart';
 import '../../services/riff_api_service.dart';
+import '../../services/user_data_provider.dart';
 import '../../models/client.dart';
 
 // Full page with scaffold (for backwards compatibility)
@@ -43,39 +44,43 @@ class ProfilePageContent extends StatefulWidget {
 }
 
 class _ProfilePageContentState extends State<ProfilePageContent> {
-  final RiffApiService _apiService = RiffApiService();
-  Client? _clientData;
-  bool _isLoading = true;
-  String? _errorMessage;
+  final UserDataProvider _userDataProvider = UserDataProvider();
   String? _authToken;
 
   @override
   void initState() {
     super.initState();
     _loadUserData();
+    _userDataProvider.addListener(_onUserDataChanged);
+  }
+
+  @override
+  void dispose() {
+    _userDataProvider.removeListener(_onUserDataChanged);
+    super.dispose();
+  }
+
+  void _onUserDataChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _loadUserData() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
+    // Load auth token for developer tools
     try {
       final user = FirebaseAuth.instance.currentUser;
-      final client = await _apiService.getMe();
       final token = user != null ? await user.getIdToken() : null;
-
       setState(() {
-        _clientData = client;
         _authToken = token;
-        _isLoading = false;
       });
     } catch (e) {
-      setState(() {
-        _errorMessage = e.toString();
-        _isLoading = false;
-      });
+      print('Error getting auth token: $e');
+    }
+
+    // Use cached data if available, otherwise load from API
+    if (!_userDataProvider.hasData) {
+      await _userDataProvider.loadUserData();
     }
   }
 
@@ -98,7 +103,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
               ),
               IconButton(
                 icon: const Icon(Icons.refresh),
-                onPressed: _loadUserData,
+                onPressed: () => _userDataProvider.refreshUserData(),
                 tooltip: 'Refresh',
               ),
             ],
@@ -114,7 +119,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
           const SizedBox(height: 40),
 
           // Loading indicator
-          if (_isLoading)
+          if (_userDataProvider.isLoading)
             const Center(
               child: Padding(
                 padding: EdgeInsets.all(40.0),
@@ -123,7 +128,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
             ),
 
           // Error message
-          if (_errorMessage != null && !_isLoading)
+          if (_userDataProvider.errorMessage != null && !_userDataProvider.isLoading)
             Container(
               padding: const EdgeInsets.all(16),
               margin: const EdgeInsets.only(bottom: 20),
@@ -149,7 +154,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _errorMessage!,
+                          _userDataProvider.errorMessage!,
                           style: TextStyle(
                             color: Colors.red.shade700,
                             fontSize: 12,
@@ -163,7 +168,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
             ),
 
           // Account information section
-          if (_clientData != null && !_isLoading) ...[
+          if (_userDataProvider.clientData != null && !_userDataProvider.isLoading) ...[
             Text(
               'Account Information',
               style: Theme.of(context).textTheme.headlineMedium,
@@ -181,31 +186,31 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (_clientData!.status != null) ...[
+                    if (_userDataProvider.clientData!.status != null) ...[
                       _buildInfoRow(
                         context,
                         'Status',
-                        _clientData!.status!,
+                        _userDataProvider.clientData!.status!,
                       ),
                       const SizedBox(height: 20),
                     ],
                     _buildInfoRow(
                       context,
                       'Email',
-                      _clientData!.email,
+                      _userDataProvider.clientData!.email,
                     ),
                     const SizedBox(height: 20),
                     _buildInfoRow(
                       context,
                       'Email Verified',
-                      _clientData!.emailVerified ? 'Yes' : 'No',
+                      _userDataProvider.clientData!.emailVerified ? 'Yes' : 'No',
                     ),
-                    if (_clientData!.uid.isNotEmpty) ...[
+                    if (_userDataProvider.clientData!.uid.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       _buildInfoRow(
                         context,
                         'User ID',
-                        _clientData!.uid,
+                        _userDataProvider.clientData!.uid,
                       ),
                     ],
                   ],
@@ -215,10 +220,10 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
             const SizedBox(height: 32),
 
             // Personal information section
-            if (_clientData!.firstName != null ||
-                _clientData!.lastName != null ||
-                _clientData!.dateOfBirth != null ||
-                _clientData!.nationality != null) ...[
+            if (_userDataProvider.clientData!.firstName != null ||
+                _userDataProvider.clientData!.lastName != null ||
+                _userDataProvider.clientData!.dateOfBirth != null ||
+                _userDataProvider.clientData!.nationality != null) ...[
               Text(
                 'Personal Information',
                 style: Theme.of(context).textTheme.headlineMedium,
@@ -236,35 +241,35 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_clientData!.firstName != null) ...[
+                      if (_userDataProvider.clientData!.firstName != null) ...[
                         _buildInfoRow(
                           context,
                           'First Name',
-                          _clientData!.firstName!,
+                          _userDataProvider.clientData!.firstName!,
                         ),
                         const SizedBox(height: 20),
                       ],
-                      if (_clientData!.lastName != null) ...[
+                      if (_userDataProvider.clientData!.lastName != null) ...[
                         _buildInfoRow(
                           context,
                           'Last Name',
-                          _clientData!.lastName!,
+                          _userDataProvider.clientData!.lastName!,
                         ),
                         const SizedBox(height: 20),
                       ],
-                      if (_clientData!.dateOfBirth != null) ...[
+                      if (_userDataProvider.clientData!.dateOfBirth != null) ...[
                         _buildInfoRow(
                           context,
                           'Date of Birth',
-                          _clientData!.dateOfBirth!,
+                          _userDataProvider.clientData!.dateOfBirth!,
                         ),
                         const SizedBox(height: 20),
                       ],
-                      if (_clientData!.nationality != null)
+                      if (_userDataProvider.clientData!.nationality != null)
                         _buildInfoRow(
                           context,
                           'Nationality',
-                          _clientData!.nationality!,
+                          _userDataProvider.clientData!.nationality!,
                         ),
                     ],
                   ),
@@ -274,7 +279,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
             ],
 
             // Contact information section
-            if (_clientData!.phoneNumber != null) ...[
+            if (_userDataProvider.clientData!.phoneNumber != null) ...[
               Text(
                 'Contact Information',
                 style: Theme.of(context).textTheme.headlineMedium,
@@ -295,7 +300,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                       _buildInfoRow(
                         context,
                         'Phone Number',
-                        _clientData!.phoneNumber!,
+                        _userDataProvider.clientData!.phoneNumber!,
                       ),
                     ],
                   ),
@@ -305,7 +310,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
             ],
 
             // Address information section
-            if (_clientData!.address != null) ...[
+            if (_userDataProvider.clientData!.address != null) ...[
               Text(
                 'Address',
                 style: Theme.of(context).textTheme.headlineMedium,
@@ -323,35 +328,35 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_clientData!.address!.addressLine1 != null) ...[
+                      if (_userDataProvider.clientData!.address!.addressLine1 != null) ...[
                         _buildInfoRow(
                           context,
                           'Address Line 1',
-                          _clientData!.address!.addressLine1!,
+                          _userDataProvider.clientData!.address!.addressLine1!,
                         ),
                         const SizedBox(height: 20),
                       ],
-                      if (_clientData!.address!.addressLine2 != null) ...[
+                      if (_userDataProvider.clientData!.address!.addressLine2 != null) ...[
                         _buildInfoRow(
                           context,
                           'Address Line 2',
-                          _clientData!.address!.addressLine2!,
+                          _userDataProvider.clientData!.address!.addressLine2!,
                         ),
                         const SizedBox(height: 20),
                       ],
-                      if (_clientData!.address!.cityOrTown != null) ...[
+                      if (_userDataProvider.clientData!.address!.cityOrTown != null) ...[
                         _buildInfoRow(
                           context,
                           'City/Town',
-                          _clientData!.address!.cityOrTown!,
+                          _userDataProvider.clientData!.address!.cityOrTown!,
                         ),
                         const SizedBox(height: 20),
                       ],
-                      if (_clientData!.address!.postcode != null)
+                      if (_userDataProvider.clientData!.address!.postcode != null)
                         _buildInfoRow(
                           context,
                           'Postcode',
-                          _clientData!.address!.postcode!.toUpperCase(),
+                          _userDataProvider.clientData!.address!.postcode!.toUpperCase(),
                         ),
                     ],
                   ),
@@ -381,19 +386,19 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                     _buildInfoRow(
                       context,
                       'Account Created',
-                      _formatTimestamp(_clientData!.createdAt),
+                      _formatTimestamp(_userDataProvider.clientData!.createdAt),
                     ),
                     const SizedBox(height: 20),
                     _buildInfoRow(
                       context,
                       'Last Sign In',
-                      _formatTimestamp(_clientData!.lastSignInAt),
+                      _formatTimestamp(_userDataProvider.clientData!.lastSignInAt),
                     ),
                     const SizedBox(height: 20),
                     _buildInfoRow(
                       context,
                       'Account Disabled',
-                      _clientData!.disabled ? 'Yes' : 'No',
+                      _userDataProvider.clientData!.disabled ? 'Yes' : 'No',
                     ),
                   ],
                 ),
